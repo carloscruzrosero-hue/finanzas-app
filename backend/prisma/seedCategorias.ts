@@ -21,7 +21,11 @@ const CATEGORIAS: CategoriaSeed[] = [
   { nombre: "Salud", tipo: "GASTO", color: "#dc2626", subcategorias: ["Farmacia y medicinas", "Consultas médicas", "Seguro médico", "Gimnasio", "Odontología", "Exámenes de laboratorio", "Óptica", "Psicología y terapias"] },
   { nombre: "Educación", tipo: "GASTO", color: "#7c3aed", subcategorias: ["Colegiatura y matrícula", "Útiles y materiales", "Cursos y capacitación", "Universidad y posgrado", "Idiomas", "Libros", "Uniformes", "Transporte escolar"] },
   { nombre: "Familia e hijos", tipo: "GASTO", color: "#e11d48", subcategorias: ["Guardería y cuidado", "Pañales y artículos de bebé", "Juguetes", "Mesada", "Apoyo a familiares"] },
-  { nombre: "Entretenimiento", tipo: "GASTO", color: "#db2777", subcategorias: ["Streaming (Netflix, Spotify, etc.)", "Cine y espectáculos", "Salidas y ocio", "Videojuegos y hobbies", "Viajes y vacaciones", "Deportes", "Eventos y conciertos"] },
+  { nombre: "Entretenimiento", tipo: "GASTO", color: "#db2777", subcategorias: ["Streaming (Netflix, Spotify, etc.)", "Cine y espectáculos", "Salidas y ocio", "Videojuegos y hobbies", "Deportes", "Eventos y conciertos"] },
+  // Antes "Viajes y vacaciones" era una subcategoría de Entretenimiento — se separa en su
+  // propia categoría (más visible, y con el desglose típico de un viaje) a pedido del
+  // usuario, en vez de quedar mezclada con el gasto de ocio del día a día.
+  { nombre: "Viajes y vacaciones", tipo: "GASTO", color: "#ea580c", subcategorias: ["Pasajes (vuelos, buses)", "Hospedaje", "Actividades y tours", "Alimentación en viaje", "Seguro de viaje"] },
   { nombre: "Ropa y cuidado personal", tipo: "GASTO", color: "#0891b2", subcategorias: ["Ropa y calzado", "Peluquería y estética", "Cuidado personal", "Accesorios y joyería", "Spa y masajes"] },
   { nombre: "Inversiones", tipo: "GASTO", color: "#0e7490", subcategorias: ["Inversión en negocios", "Acciones y fondos de inversión", "Pólizas y certificados de depósito", "Criptomonedas", "Bienes raíces", "Ahorro programado"] },
   { nombre: "Gastos del negocio", tipo: "GASTO", color: "#b45309", subcategorias: ["Mercadería e inventario", "Sueldos de empleados", "Arriendo de local", "Marketing y publicidad", "Software y herramientas", "Servicios profesionales (contador, abogado)", "Insumos y suministros"] },

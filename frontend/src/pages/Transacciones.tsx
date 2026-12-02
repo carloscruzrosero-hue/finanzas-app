@@ -14,6 +14,7 @@ export default function Transacciones() {
   const [filtroEstado, setFiltroEstado] = useState(searchParams.get("estado") || "");
   const [filtroTipo, setFiltroTipo] = useState(searchParams.get("tipo") || "");
   const [modalAbierto, setModalAbierto] = useState(false);
+  const [transaccionEditando, setTransaccionEditando] = useState<Transaccion | null>(null);
   const [error, setError] = useState("");
   const [exito, setExito] = useState("");
 
@@ -140,6 +141,9 @@ export default function Transacciones() {
                   <span className={`badge ${t.estado === "CONFIRMADA" ? "badge-green" : "badge-amber"}`}>{t.estado}</span>
                 </td>
                 <td className="gap-sm">
+                  <button className="btn btn-secondary" onClick={() => setTransaccionEditando(t)}>
+                    Editar
+                  </button>
                   <button className="btn btn-secondary" onClick={() => alternarEstado(t)}>
                     {t.estado === "CONFIRMADA" ? "Marcar pendiente" : "Confirmar"}
                   </button>
@@ -164,6 +168,19 @@ export default function Transacciones() {
           onCerrar={() => setModalAbierto(false)}
           onGuardado={() => {
             setExito("Transacción registrada.");
+            cargar();
+          }}
+        />
+      )}
+
+      {transaccionEditando && (
+        <ModalNuevaTransaccion
+          categorias={categorias}
+          cuentas={cuentas}
+          transaccion={transaccionEditando}
+          onCerrar={() => setTransaccionEditando(null)}
+          onGuardado={() => {
+            setExito("Transacción actualizada.");
             cargar();
           }}
         />

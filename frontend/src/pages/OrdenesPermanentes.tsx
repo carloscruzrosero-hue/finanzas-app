@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
+import axios from "axios";
 import { api, mensajeError } from "../services/api";
 import { Alerta } from "../components/Alerta";
 import { SelectorCategoria } from "../components/SelectorCategoria";
@@ -28,17 +29,51 @@ const FORM_VACIO = {
   fechaFin: "",
 };
 
+function formDesdeOrden(o: OrdenPermanente) {
+  return {
+    nombre: o.nombre,
+    categoriaId: String(o.categoriaId),
+    cuentaId: String(o.cuentaId),
+    valor: String(o.valor),
+    diaCobroPago: String(o.diaCobroPago),
+    frecuencia: o.frecuencia,
+    fechaInicio: o.fechaInicio.substring(0, 10),
+    fechaFin: o.fechaFin ? o.fechaFin.substring(0, 10) : "",
+  };
+}
+
+type FormOrden = ReturnType<typeof formDesdeOrden>;
+
+function datosDeForm(form: FormOrden) {
+  return {
+    nombre: form.nombre,
+    categoriaId: Number(form.categoriaId),
+    cuentaId: Number(form.cuentaId),
+    valor: Number(form.valor),
+    diaCobroPago: Number(form.diaCobroPago),
+    frecuencia: form.frecuencia,
+    fechaInicio: fechaInputAIso(form.fechaInicio),
+    fechaFin: form.fechaFin ? fechaInputAIso(form.fechaFin) : null,
+  };
+}
+
 export default function OrdenesPermanentes() {
   const [ordenes, setOrdenes] = useState<OrdenPermanente[]>([]);
   const [categorias, setCategorias] = useState<CategoriaGasto[]>([]);
   const [cuentas, setCuentas] = useState<Cuenta[]>([]);
   const [form, setForm] = useState(FORM_VACIO);
   const [mostrarForm, setMostrarForm] = useState(false);
+  const [ordenEditando, setOrdenEditando] = useState<OrdenPermanente | null>(null);
   const [error, setError] = useState("");
   const [exito, setExito] = useState("");
   const [generando, setGenerando] = useState(false);
   const [filtro, setFiltro] = useState<"vigentes" | "finalizadas" | "todas">("vigentes");
   const [avisoMesPasado, setAvisoMesPasado] = useState<{ ordenId: number; nombre: string; inicio: Date } | null>(null);
+  // Se llena cuando el backend responde que el cambio toca un campo que ya se replicó en
+  // transacciones generadas (ver CAMPOS_REPLICADOS en ordenesPermanentes.routes.ts) — se
+  // le pregunta al usuario el alcance antes de reintentar el PUT con "aplicarDesde".
+  const [confirmacionAlcance, setConfirmacionAlcance] = useState<{ ordenId: number; datos: ReturnType<typeof datosDeForm>; transaccionesAfectadas: number } | null>(null);
+  const [guardandoAlcance, setGuardandoAlcance] = useState(false);
 
   function cargar() {
     api
@@ -61,17 +96,12 @@ export default function OrdenesPermanentes() {
       setError("Selecciona categoría y cuenta.");
       return;
     }
+    if (ordenEditando) {
+      await guardarEdicion(ordenEditando.id, datosDeForm(form));
+      return;
+    }
     try {
-      const res = await api.post("/ordenes-permanentes", {
-        nombre: form.nombre,
-        categoriaId: Number(form.categoriaId),
-        cuentaId: Number(form.cuentaId),
-        valor: Number(form.valor),
-        diaCobroPago: Number(form.diaCobroPago),
-        frecuencia: form.frecuencia,
-        fechaInicio: fechaInputAIso(form.fechaInicio),
-        fechaFin: form.fechaFin ? fechaInputAIso(form.fechaFin) : null,
-      });
+      const res = await api.post("/ordenes-permanentes", datosDeForm(form));
       const nuevaOrden = res.data;
       setForm({ ...FORM_VACIO, fechaInicio: hoy });
       setMostrarForm(false);
@@ -105,6 +135,51 @@ export default function OrdenesPermanentes() {
     } catch (err) {
       setError(mensajeError(err));
     }
+  }
+
+  // PUT de edición, usado tanto para el primer intento (sin alcance definido) como para
+  // el reintento una vez el usuario elige "todo" o "desde el siguiente corte" en el
+  // modal de confirmación. Si el backend responde 409 pidiendo confirmar el alcance
+  // (porque la orden ya generó transacciones y el cambio toca un campo replicado), se
+  // guarda esa info en vez de mostrarlo como error y se abre el modal correspondiente.
+  async function guardarEdicion(ordenId: number, datos: ReturnType<typeof datosDeForm>, aplicarDesde?: "TODO" | "SIGUIENTE_CORTE") {
+    try {
+      await api.put(`/ordenes-permanentes/${ordenId}`, aplicarDesde ? { ...datos, aplicarDesde } : datos);
+      setForm({ ...FORM_VACIO, fechaInicio: hoy });
+      setMostrarForm(false);
+      setOrdenEditando(null);
+      setConfirmacionAlcance(null);
+      setExito("Orden permanente actualizada.");
+      cargar();
+    } catch (err) {
+      if (axios.isAxiosError(err) && err.response?.status === 409 && err.response.data?.requiereConfirmacion) {
+        setConfirmacionAlcance({ ordenId, datos, transaccionesAfectadas: err.response.data.transaccionesAfectadas });
+        return;
+      }
+      setError(mensajeError(err));
+    }
+  }
+
+  async function confirmarAlcanceEdicion(aplicarDesde: "TODO" | "SIGUIENTE_CORTE") {
+    if (!confirmacionAlcance) return;
+    setGuardandoAlcance(true);
+    try {
+      await guardarEdicion(confirmacionAlcance.ordenId, confirmacionAlcance.datos, aplicarDesde);
+    } finally {
+      setGuardandoAlcance(false);
+    }
+  }
+
+  function editar(o: OrdenPermanente) {
+    setOrdenEditando(o);
+    setForm(formDesdeOrden(o));
+    setMostrarForm(true);
+  }
+
+  function cancelarForm() {
+    setMostrarForm(false);
+    setOrdenEditando(null);
+    setForm({ ...FORM_VACIO, fechaInicio: hoy });
   }
 
   async function generarDesdeInicioOriginal() {
@@ -188,7 +263,7 @@ export default function OrdenesPermanentes() {
           <button className="btn btn-secondary" onClick={generar} disabled={generando}>
             {generando ? "Generando..." : "Generar movimientos del mes"}
           </button>
-          <button className="btn btn-primary" onClick={() => setMostrarForm((v) => !v)}>
+          <button className="btn btn-primary" onClick={() => (mostrarForm ? cancelarForm() : setMostrarForm(true))}>
             {mostrarForm ? "Cancelar" : "+ Nueva orden"}
           </button>
         </div>
@@ -205,6 +280,12 @@ export default function OrdenesPermanentes() {
 
       {mostrarForm && (
         <form onSubmit={guardar} className="card">
+          {ordenEditando && (
+            <p className="text-muted" style={{ marginTop: 0 }}>
+              Editando "{ordenEditando.nombre}". Si cambias nombre, categoría, cuenta o valor y esta orden ya generó transacciones, se te
+              preguntará si el cambio aplica a todo el histórico o solo desde el próximo corte.
+            </p>
+          )}
           <div className="form-grid">
             <div className="field">
               <label>Nombre</label>
@@ -257,7 +338,7 @@ export default function OrdenesPermanentes() {
             </div>
             <div className="field">
               <button type="submit" className="btn btn-primary">
-                Crear orden
+                {ordenEditando ? "Guardar cambios" : "Crear orden"}
               </button>
             </div>
           </div>
@@ -312,6 +393,9 @@ export default function OrdenesPermanentes() {
                     <span className={`badge ${finalizada ? "badge-gray" : "badge-green"}`}>{finalizada ? "Finalizada" : "Vigente"}</span>
                   </td>
                   <td className="gap-sm">
+                    <button className="btn btn-secondary" onClick={() => editar(o)}>
+                      Editar
+                    </button>
                     <button className="btn btn-secondary" onClick={() => alternarActiva(o)}>
                       {o.activa ? "Desactivar" : "Activar"}
                     </button>
@@ -344,6 +428,27 @@ export default function OrdenesPermanentes() {
               </button>
               <button className="btn btn-primary" onClick={generarDesdeInicioOriginal} disabled={generando}>
                 Completar desde {nombreMes(avisoMesPasado.inicio.getMonth() + 1)} {avisoMesPasado.inicio.getFullYear()}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {confirmacionAlcance && (
+        <div className="modal-overlay" onMouseDown={(e) => e.target === e.currentTarget && setConfirmacionAlcance(null)}>
+          <div className="card" style={{ maxWidth: 480, margin: 0 }}>
+            <h3 style={{ marginTop: 0, color: "var(--color-navy)" }}>¿A qué transacciones aplica este cambio?</h3>
+            <p className="text-muted">
+              Esta orden ya generó <strong>{confirmacionAlcance.transaccionesAfectadas}</strong> transacción(es). Puedes corregirlas todas con
+              los valores nuevos, o dejar el histórico intacto y que el cambio rija solo desde el próximo corte (la próxima vez que se generen
+              movimientos del mes).
+            </p>
+            <div className="gap-sm" style={{ justifyContent: "flex-end", marginTop: 16 }}>
+              <button className="btn btn-secondary" onClick={() => confirmarAlcanceEdicion("SIGUIENTE_CORTE")} disabled={guardandoAlcance}>
+                Solo desde el siguiente corte
+              </button>
+              <button className="btn btn-primary" onClick={() => confirmarAlcanceEdicion("TODO")} disabled={guardandoAlcance}>
+                {guardandoAlcance ? "Aplicando..." : "Modificar todo el histórico"}
               </button>
             </div>
           </div>

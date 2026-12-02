@@ -3,7 +3,7 @@ import type { FormEvent } from "react";
 import { api, mensajeError } from "../services/api";
 import { Alerta } from "./Alerta";
 import { SelectorCategoria } from "./SelectorCategoria";
-import type { CategoriaGasto, Cuenta, TipoCategoria } from "../types";
+import type { CategoriaGasto, Cuenta, Transaccion, TipoCategoria } from "../types";
 import { fechaInputAIso } from "../utils/formato";
 
 const hoy = new Date().toISOString().substring(0, 10);
@@ -18,24 +18,42 @@ const FORM_VACIO = {
   pendiente: false,
 };
 
+function formDesdeTransaccion(t: Transaccion) {
+  return {
+    valor: String(t.valor),
+    tipo: t.tipo,
+    categoriaId: String(t.categoriaId),
+    nombre: t.nombre,
+    fecha: t.fecha.substring(0, 10),
+    cuentaId: String(t.cuentaId),
+    descripcion: t.descripcion ?? "",
+    pendiente: t.estado === "PENDIENTE",
+  };
+}
+
 // Formulario de alta rápida: el monto es el dato más relevante (grande, arriba, como en
 // una calculadora) y el resto de campos van en una sola columna de filas "icono + valor",
 // en vez del grid de <OrdenesPermanentes>/<Deudas> — pensado para llenarse de un tirón,
-// como pidió el usuario tomando de referencia otra app de finanzas personales.
+// como pidió el usuario tomando de referencia otra app de finanzas personales. Mismo
+// formulario para crear y editar (pasando `transaccion`), para no mantener dos versiones
+// del mismo layout.
 export function ModalNuevaTransaccion({
   categorias,
   cuentas,
+  transaccion,
   onCerrar,
   onGuardado,
 }: {
   categorias: CategoriaGasto[];
   cuentas: Cuenta[];
+  transaccion?: Transaccion;
   onCerrar: () => void;
   onGuardado: () => void;
 }) {
-  const [form, setForm] = useState(FORM_VACIO);
+  const [form, setForm] = useState(transaccion ? formDesdeTransaccion(transaccion) : FORM_VACIO);
   const [error, setError] = useState("");
   const [guardando, setGuardando] = useState(false);
+  const editando = Boolean(transaccion);
 
   async function guardar(e: FormEvent) {
     e.preventDefault();
@@ -46,7 +64,7 @@ export function ModalNuevaTransaccion({
     }
     setGuardando(true);
     try {
-      await api.post("/transacciones", {
+      const datos = {
         nombre: form.nombre || (categorias.find((c) => c.id === Number(form.categoriaId))?.nombre ?? "Movimiento"),
         tipo: form.tipo,
         categoriaId: Number(form.categoriaId),
@@ -55,7 +73,12 @@ export function ModalNuevaTransaccion({
         fecha: fechaInputAIso(form.fecha),
         descripcion: form.descripcion || undefined,
         estado: form.pendiente ? "PENDIENTE" : "CONFIRMADA",
-      });
+      };
+      if (editando) {
+        await api.put(`/transacciones/${transaccion!.id}`, datos);
+      } else {
+        await api.post("/transacciones", datos);
+      }
       onGuardado();
       onCerrar();
     } catch (err) {
@@ -72,7 +95,7 @@ export function ModalNuevaTransaccion({
           <button type="button" onClick={onCerrar} aria-label="Cerrar">
             <IconoCerrar />
           </button>
-          <h3>Nueva transacción</h3>
+          <h3>{editando ? "Editar transacción" : "Nueva transacción"}</h3>
         </div>
 
         {error && (
@@ -195,7 +218,7 @@ export function ModalNuevaTransaccion({
 
         <div className="modal-footer">
           <button type="submit" className="btn btn-primary" disabled={guardando}>
-            {guardando ? "Guardando..." : "Aceptar"}
+            {guardando ? "Guardando..." : editando ? "Guardar cambios" : "Aceptar"}
           </button>
         </div>
       </form>
