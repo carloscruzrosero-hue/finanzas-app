@@ -3,9 +3,10 @@ import { useParams } from "react-router-dom";
 import { api, mensajeError } from "../../services/api";
 import { Alerta } from "../../components/Alerta";
 import { GraficoTendenciaIndicador } from "../../components/GraficoTendenciaIndicador";
+import { AccionesPendientesPanel } from "../../components/AccionesPendientesPanel";
 import { usuarioActual } from "../../components/RutaProtegida";
-import { AREAS_LABEL } from "../../types/fukutsu";
-import type { Area, Indicator, IndicatorValue } from "../../types/fukutsu";
+import { AREAS_LABEL, ESTADOS_ACCION_ABIERTOS } from "../../types/fukutsu";
+import type { Action, Area, Indicator, IndicatorValue } from "../../types/fukutsu";
 import { nombreMes } from "../../utils/formato";
 import {
   calcularPctAvance,
@@ -32,8 +33,10 @@ export default function AreaPage() {
   const usuario = usuarioActual();
   const puedeEditar = !!usuario && (usuario.rol === "SUPERADMIN" || usuario.rol === "ADMIN" || (usuario.rol === "EDITOR" && usuario.areas.includes(areaValida)));
 
+  const [tab, setTab] = useState<"tablero" | "ingreso" | "acciones">("tablero");
   const [indicadores, setIndicadores] = useState<Indicator[]>([]);
   const [valores, setValores] = useState<IndicatorValue[]>([]);
+  const [acciones, setAcciones] = useState<Action[]>([]);
   const [error, setError] = useState("");
   const [exito, setExito] = useState("");
   const [anioIngreso, setAnioIngreso] = useState(HOY.getFullYear());
@@ -49,6 +52,10 @@ export default function AreaPage() {
         setValores(res.data.valores);
       })
       .catch((err) => setError(mensajeError(err)));
+    api
+      .get<Action[]>("/acciones", { params: { area: areaValida } })
+      .then((res) => setAcciones(res.data))
+      .catch((err) => setError(mensajeError(err)));
   }
 
   useEffect(() => {
@@ -56,6 +63,9 @@ export default function AreaPage() {
     cargar();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [areaValida]);
+
+  const accionesAbiertas = acciones.filter((a) => ESTADOS_ACCION_ABIERTOS.includes(a.estado)).length;
+  const accionesVencidas = acciones.filter((a) => a.vencida).length;
 
   const anios = useMemo(() => {
     const lista = [];
@@ -107,6 +117,15 @@ export default function AreaPage() {
 
   if (!AREAS_LABEL[areaValida]) return <Alerta tipo="error" mensaje="Área no reconocida." />;
 
+  const sinIndicadores = (
+    <div className="fk-card">
+      <p className="text-muted">
+        Todavía no hay indicadores en el catálogo para esta área.
+        {usuario && (usuario.rol === "SUPERADMIN" || usuario.rol === "ADMIN") && " Agrégalos desde Administración → Catálogo de indicadores."}
+      </p>
+    </div>
+  );
+
   return (
     <div>
       <h2 className="fk-titulo">{AREAS_LABEL[areaValida]}</h2>
@@ -115,16 +134,34 @@ export default function AreaPage() {
       {error && <Alerta tipo="error" mensaje={error} onClose={() => setError("")} />}
       {exito && <Alerta tipo="success" mensaje={exito} onClose={() => setExito("")} />}
 
-      {indicadores.length === 0 ? (
-        <div className="fk-card">
-          <p className="text-muted">
-            Todavía no hay indicadores en el catálogo para esta área.
-            {usuario && (usuario.rol === "SUPERADMIN" || usuario.rol === "ADMIN") && " Agrégalos desde Administración → Catálogo de indicadores."}
-          </p>
-        </div>
-      ) : (
-        <>
-          <div className="fk-kpi-grid">
+      <div className="fk-tabs">
+        <button className={`fk-tab ${tab === "tablero" ? "active" : ""}`} onClick={() => setTab("tablero")}>
+          Tablero
+        </button>
+        <button className={`fk-tab ${tab === "ingreso" ? "active" : ""}`} onClick={() => setTab("ingreso")}>
+          Ingreso de datos
+        </button>
+        <button className={`fk-tab ${tab === "acciones" ? "active" : ""}`} onClick={() => setTab("acciones")}>
+          Acciones pendientes
+        </button>
+      </div>
+
+      {tab === "tablero" &&
+        (indicadores.length === 0 ? (
+          sinIndicadores
+        ) : (
+          <>
+            <div className="fk-contador-acciones">
+              <div className="fk-contador-item">
+                <p className="fk-contador-valor">{accionesAbiertas}</p>
+                <p className="fk-contador-label">Acciones abiertas</p>
+              </div>
+              <div className="fk-contador-item">
+                <p className={`fk-contador-valor ${accionesVencidas > 0 ? "vencida" : ""}`}>{accionesVencidas}</p>
+                <p className="fk-contador-label">Acciones vencidas</p>
+              </div>
+            </div>
+            <div className="fk-kpi-grid">
             {indicadores.map((ind) => {
               const valorMesActual = valorDelMes(valores, ind.id, HOY.getFullYear(), HOY.getMonth() + 1);
               const anterior = mesAnterior(HOY.getFullYear(), HOY.getMonth() + 1);
@@ -155,8 +192,14 @@ export default function AreaPage() {
                 </div>
               );
             })}
-          </div>
+            </div>
+          </>
+        ))}
 
+      {tab === "ingreso" &&
+        (indicadores.length === 0 ? (
+          sinIndicadores
+        ) : (
           <div className="fk-card">
             <div className="flex-between" style={{ marginBottom: 14 }}>
               <h3 className="titulo-icono" style={{ margin: 0 }}>
@@ -227,8 +270,9 @@ export default function AreaPage() {
               </tbody>
             </table>
           </div>
-        </>
-      )}
+        ))}
+
+      {tab === "acciones" && <AccionesPendientesPanel area={areaValida} indicadores={indicadores} puedeEditar={puedeEditar} />}
     </div>
   );
 }

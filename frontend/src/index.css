@@ -1299,6 +1299,85 @@ tr:last-child td {
   color: #64748b;
 }
 
+.fk-badge-estado {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.fk-badge-estado-abierta {
+  background: #f1f5f9;
+  color: var(--fk-pendiente);
+}
+
+.fk-badge-estado-en_curso {
+  background: #dbeafe;
+  color: var(--fk-en-curso);
+}
+
+.fk-badge-estado-bloqueada {
+  background: #fef3c7;
+  color: var(--fk-atencion);
+}
+
+.fk-badge-estado-cerrada {
+  background: #dcfce7;
+  color: var(--fk-exito);
+}
+
+.fk-badge-vencida {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  background: #fee2e2;
+  color: var(--fk-critico);
+}
+
+.fk-badge-vencida::before {
+  content: "⚠";
+}
+
+.fk-contador-acciones {
+  display: flex;
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+.fk-contador-item {
+  background: #fff;
+  border: 1px solid var(--fk-gray);
+  border-radius: 10px;
+  padding: 14px 20px;
+  flex: 1;
+}
+
+.fk-contador-valor {
+  font-family: var(--fk-font-mono);
+  font-size: 1.6rem;
+  font-weight: 700;
+  color: var(--fk-navy);
+  margin: 0;
+  line-height: 1.1;
+}
+
+.fk-contador-valor.vencida {
+  color: var(--fk-critico);
+}
+
+.fk-contador-label {
+  font-size: 0.78rem;
+  color: #64748b;
+  margin: 4px 0 0;
+}
+
 .fk-tabs {
   display: flex;
   gap: 4px;

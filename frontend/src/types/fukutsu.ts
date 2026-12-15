@@ -64,6 +64,43 @@ export interface IndicatorValue {
   updatedAt: string;
 }
 
+export const ESTADOS_ACCION = ["ABIERTA", "EN_CURSO", "BLOQUEADA", "CERRADA"] as const;
+export type EstadoAccion = (typeof ESTADOS_ACCION)[number];
+export const ESTADOS_ACCION_ABIERTOS: readonly EstadoAccion[] = ["ABIERTA", "EN_CURSO", "BLOQUEADA"];
+
+export const ESTADOS_ACCION_LABEL: Record<EstadoAccion, string> = {
+  ABIERTA: "Abierta",
+  EN_CURSO: "En curso",
+  BLOQUEADA: "Bloqueada",
+  CERRADA: "Cerrada",
+};
+
+export interface ActionComment {
+  id: number;
+  actionId: number;
+  autorUserId: number | null;
+  autorNombre: string;
+  comentario: string;
+  fecha: string;
+}
+
+export interface Action {
+  id: number;
+  titulo: string;
+  descripcion: string | null;
+  area: Area;
+  indicatorId: number | null;
+  responsable: string;
+  fechaCreacion: string;
+  fechaCompromiso: string;
+  estado: EstadoAccion;
+  pctAvance: number;
+  createdAt: string;
+  updatedAt: string;
+  comentarios: ActionComment[];
+  vencida: boolean;
+}
+
 export interface RegistroAuditoria {
   id: number;
   actorUserId: number | null;

@@ -53,3 +53,9 @@ export type Area = (typeof AREAS)[number];
 // meta/real (invertido, para que bajar del umbral siga siendo "bueno").
 export const DIRECCIONES_INDICADOR = ["MAS_ALTO_MEJOR", "MAS_BAJO_MEJOR"] as const;
 export type DireccionIndicador = (typeof DIRECCIONES_INDICADOR)[number];
+
+// "VENCIDA" no es un estado guardado (ver Action.estado en schema.prisma): se calcula al
+// leer como un estado abierto (cualquiera de estos tres) con fechaCompromiso ya pasada.
+export const ESTADOS_ACCION = ["ABIERTA", "EN_CURSO", "BLOQUEADA", "CERRADA"] as const;
+export type EstadoAccion = (typeof ESTADOS_ACCION)[number];
+export const ESTADOS_ACCION_ABIERTOS: readonly EstadoAccion[] = ["ABIERTA", "EN_CURSO", "BLOQUEADA"];

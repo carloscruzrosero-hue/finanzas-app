@@ -273,7 +273,8 @@ model Indicator {
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
-  valores IndicatorValue[]
+  valores  IndicatorValue[]
+  acciones Action[]
 
   @@index([area])
   @@map("indicators")
@@ -295,6 +296,47 @@ model IndicatorValue {
 
   @@unique([indicatorId, anio, mes])
   @@map("indicator_values")
+}
+
+// Acciones pendientes de un área (ver sección 7 del prompt). "Vencida" no se guarda como
+// estado propio (mismo criterio que CuotaDeuda.estado arriba): se calcula al leer como
+// estado en (ABIERTA|EN_CURSO|BLOQUEADA) + fechaCompromiso ya pasada, para que nunca quede
+// desactualizada sin depender de un job. indicatorId es opcional y SetNull al borrar el
+// indicador para no perder el historial de la acción.
+model Action {
+  id               Int       @id @default(autoincrement())
+  titulo           String
+  descripcion      String?
+  area             String // ver AREAS en utils/constants.ts
+  indicatorId      Int?
+  indicator        Indicator? @relation(fields: [indicatorId], references: [id], onDelete: SetNull)
+  responsable      String
+  fechaCreacion    DateTime  @default(now())
+  fechaCompromiso  DateTime
+  estado           String    @default("ABIERTA") // ABIERTA | EN_CURSO | BLOQUEADA | CERRADA
+  pctAvance        Int       @default(0)
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  comentarios ActionComment[]
+
+  @@index([area])
+  @@index([indicatorId])
+  @@map("actions")
+}
+
+// Comentarios con fecha de una acción (ver sección 7: "comentarios con fecha").
+model ActionComment {
+  id            Int      @id @default(autoincrement())
+  actionId      Int
+  action        Action   @relation(fields: [actionId], references: [id], onDelete: Cascade)
+  autorUserId   Int?
+  autorNombre   String
+  comentario    String
+  fecha         DateTime @default(now())
+
+  @@index([actionId])
+  @@map("action_comments")
 }
 
 // Historial de cambios administrativos (quién, cuándo, qué cambió) — empieza cubriendo
