@@ -63,6 +63,8 @@ export default function DashboardGeneral() {
       <h2 className="fk-titulo">Dashboard general</h2>
       <p className="fk-subtitulo">Vista consolidada de todas las áreas: KPIs clave, semáforo, acciones abiertas/vencidas y proyectos en riesgo.</p>
 
+      <p className="fk-frase-motivadora">La eficiencia operativa se construye todos los días: en cada indicador al día, cada acción cerrada a tiempo y cada proyecto cumplido.</p>
+
       {error && <Alerta tipo="error" mensaje={error} onClose={() => setError("")} />}
 
       <div className="fk-kpi-grid">

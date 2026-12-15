@@ -6,6 +6,7 @@ export const AREAS = [
   "OPERACIONES_MASIVOS",
   "OPERACIONES_CORPORATIVO",
   "CALIDAD",
+  "OPERACIONES_EXPERIENCIA",
 ] as const;
 export type Area = (typeof AREAS)[number];
 
@@ -15,6 +16,7 @@ export const AREAS_LABEL: Record<Area, string> = {
   OPERACIONES_MASIVOS: "Operaciones - Masivos",
   OPERACIONES_CORPORATIVO: "Operaciones - Corporativo",
   CALIDAD: "Calidad",
+  OPERACIONES_EXPERIENCIA: "Experiencia de Operaciones",
 };
 
 export const ROLES_USUARIO_LABEL: Record<string, string> = {

@@ -1215,6 +1215,19 @@ tr:last-child td {
   margin: 0 0 20px;
 }
 
+.fk-frase-motivadora {
+  font-family: var(--fk-font-sans);
+  font-size: 0.95rem;
+  font-weight: 500;
+  font-style: italic;
+  color: var(--fk-blue);
+  background: var(--fk-bg);
+  border-left: 3px solid var(--fk-cyan);
+  padding: 12px 16px;
+  margin: 0 0 20px;
+  border-radius: 0 8px 8px 0;
+}
+
 .fk-card {
   background: #fff;
   border: 1px solid var(--fk-gray);

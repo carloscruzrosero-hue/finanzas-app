@@ -45,6 +45,7 @@ export const AREAS = [
   "OPERACIONES_MASIVOS",
   "OPERACIONES_CORPORATIVO",
   "CALIDAD",
+  "OPERACIONES_EXPERIENCIA",
 ] as const;
 export type Area = (typeof AREAS)[number];
 
