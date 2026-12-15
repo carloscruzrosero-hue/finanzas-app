@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import type { ReactNode } from "react";
 import { useParams } from "react-router-dom";
 import { api, mensajeError } from "../../services/api";
 import { Alerta } from "../../components/Alerta";
@@ -13,6 +14,7 @@ import {
   calcularPromedioYTD,
   calcularSemaforo,
   calcularVariacion,
+  calcularVariacionInteranual,
   formatoIndicador,
   nombreMesCorto,
   SEMAFORO_LABEL,
@@ -20,7 +22,7 @@ import {
   ultimoValorConDatos,
   valorDelMes,
 } from "../../utils/indicadores";
-import type { Semaforo } from "../../utils/indicadores";
+import type { Semaforo, Variacion } from "../../utils/indicadores";
 
 const HOY = new Date();
 const ANIO_INICIO = 2025;
@@ -71,12 +73,13 @@ export default function AreaPage() {
 
   // Resumen del área: en vez de atarlo al mes calendario actual (que normalmente todavía
   // no tiene dato cargado), toma el último mes con Real disponible de cada indicador, para
-  // que los "highlights" de arriba reflejen el cierre real más reciente, no un mes vacío.
+  // que el reporte gerencial refleje el cierre real más reciente, no un mes vacío.
   const resumenArea = useMemo(() => {
     let mesRef: { anio: number; mes: number } | null = null;
     const conteo: Record<Semaforo, number> = { verde: 0, amarillo: 0, rojo: 0, gris: 0 };
-    let mejor: { nombre: string; pct: number; semaforo: Semaforo } | null = null;
-    let peor: { nombre: string; pct: number; semaforo: Semaforo } | null = null;
+    type Destacado = { ind: Indicator; real: number; semaforo: Semaforo; pct: number; variacionMes: Variacion | null; variacionAnio: Variacion | null };
+    let mejor: Destacado | null = null;
+    let peor: Destacado | null = null;
 
     for (const ind of indicadores) {
       const ultimo = ultimoValorConDatos(valores, ind.id);
@@ -87,13 +90,96 @@ export default function AreaPage() {
       if (ultimo && (!mesRef || ultimo.anio > mesRef.anio || (ultimo.anio === mesRef.anio && ultimo.mes > mesRef.mes))) {
         mesRef = { anio: ultimo.anio, mes: ultimo.mes };
       }
-      if (pct !== null) {
-        if (!mejor || pct > mejor.pct) mejor = { nombre: ind.nombre, pct, semaforo };
-        if (!peor || pct < peor.pct) peor = { nombre: ind.nombre, pct, semaforo };
+      if (pct !== null && ultimo?.real !== null && ultimo?.real !== undefined) {
+        const anterior = mesAnterior(ultimo.anio, ultimo.mes);
+        const valorAnterior = valorDelMes(valores, ind.id, anterior.anio, anterior.mes);
+        const candidato: Destacado = {
+          ind,
+          real: ultimo.real,
+          semaforo,
+          pct,
+          variacionMes: calcularVariacion(ultimo.real, valorAnterior?.real ?? null),
+          variacionAnio: calcularVariacionInteranual(valores, ind.id, ultimo.anio, ultimo.mes),
+        };
+        if (!mejor || pct > mejor.pct) mejor = candidato;
+        if (!peor || pct < peor.pct) peor = candidato;
       }
     }
     return { mesRef, conteo, mejor, peor };
   }, [indicadores, valores]);
+
+  const totalIndicadores = indicadores.length;
+
+  function fraseVariacion(v: Variacion | null, etiqueta: string): string {
+    if (!v || v.pctCambio === null) return "";
+    const signo = v.pctCambio >= 0 ? "+" : "";
+    return ` (${signo}${v.pctCambio.toFixed(1)}% ${etiqueta})`;
+  }
+
+  // Párrafo de "reporte gerencial": consolida en una sola lectura lo que antes eran
+  // varios indicadores sueltos (semáforos, acciones, mejor/peor desempeño).
+  function construirNarrativa(): ReactNode[] {
+    if (!resumenArea.mesRef) return [];
+    const { conteo, mejor, peor } = resumenArea;
+    const partes: ReactNode[] = [];
+    partes.push(`${AREAS_LABEL[areaValida]} cierra ${nombreMes(resumenArea.mesRef.mes)} ${resumenArea.mesRef.anio} con `);
+    partes.push(
+      <strong key="verde" className="fk-num-ok">
+        {conteo.verde} de {totalIndicadores}
+      </strong>
+    );
+    partes.push(" indicadores en meta");
+    if (conteo.rojo > 0) {
+      partes.push(", ");
+      partes.push(
+        <strong key="rojo" className="fk-num-bad">
+          {conteo.rojo} en estado crítico
+        </strong>
+      );
+    } else if (conteo.amarillo > 0) {
+      partes.push(", ");
+      partes.push(
+        <strong key="amarillo" className="fk-num-warn">
+          {conteo.amarillo} en riesgo
+        </strong>
+      );
+    }
+    partes.push(". ");
+    partes.push(<strong key="acciones">{accionesAbiertas} acciones abiertas</strong>);
+    if (accionesVencidas > 0) {
+      partes.push(", ");
+      partes.push(
+        <strong key="vencidas" className="fk-num-bad">
+          {accionesVencidas} vencidas
+        </strong>
+      );
+    }
+    partes.push(". ");
+    if (mejor) {
+      partes.push(<strong key="mejor-nombre">{mejor.ind.nombre}</strong>);
+      partes.push(" lidera con ");
+      partes.push(
+        <strong key="mejor-valor" className="fk-num-ok">
+          {formatoIndicador(mejor.real, mejor.ind.unidad)}
+        </strong>
+      );
+      partes.push(fraseVariacion(mejor.variacionMes, "vs mes anterior"));
+      partes.push(fraseVariacion(mejor.variacionAnio, "interanual"));
+      partes.push(". ");
+    }
+    if (peor && peor.semaforo !== "verde" && peor.ind.id !== mejor?.ind.id) {
+      partes.push(<strong key="peor-nombre">{peor.ind.nombre}</strong>);
+      partes.push(" requiere atención con ");
+      partes.push(
+        <strong key="peor-valor" className="fk-num-bad">
+          {formatoIndicador(peor.real, peor.ind.unidad)}
+        </strong>
+      );
+      partes.push(fraseVariacion(peor.variacionMes, "vs mes anterior"));
+      partes.push(".");
+    }
+    return partes;
+  }
 
   const anios = useMemo(() => {
     const lista = [];
@@ -191,24 +277,12 @@ export default function AreaPage() {
             </div>
 
             {resumenArea.mesRef ? (
-              <div className="fk-highlights">
-                <h3 className="fk-highlights-titulo">Resumen — cierre de {nombreMes(resumenArea.mesRef.mes)} {resumenArea.mesRef.anio}</h3>
-                <div className="fk-highlights-pills">
-                  <span className="fk-semaforo fk-semaforo-verde">{resumenArea.conteo.verde} en meta</span>
-                  <span className="fk-semaforo fk-semaforo-amarillo">{resumenArea.conteo.amarillo} en riesgo</span>
-                  <span className="fk-semaforo fk-semaforo-rojo">{resumenArea.conteo.rojo} crítico</span>
-                  <span className="fk-semaforo fk-semaforo-gris">{resumenArea.conteo.gris} sin datos</span>
-                </div>
-                {resumenArea.peor && resumenArea.peor.pct < 100 && (
-                  <p className="fk-highlights-nota">
-                    ⚠ Atención: <strong>{resumenArea.peor.nombre}</strong> ({SEMAFORO_LABEL[resumenArea.peor.semaforo]})
-                  </p>
-                )}
-                {resumenArea.mejor && resumenArea.mejor.nombre !== resumenArea.peor?.nombre && (
-                  <p className="fk-highlights-nota">
-                    ✓ Mejor desempeño: <strong>{resumenArea.mejor.nombre}</strong> ({SEMAFORO_LABEL[resumenArea.mejor.semaforo]})
-                  </p>
-                )}
+              <div className="fk-reporte-gerencial">
+                <p className="fk-reporte-eyebrow">Reporte gerencial · {AREAS_LABEL[areaValida]}</p>
+                <p className="fk-reporte-subtitulo">
+                  Corte seleccionado: {nombreMes(resumenArea.mesRef.mes)} {resumenArea.mesRef.anio} · datos a cierre de mes
+                </p>
+                <p className="fk-reporte-parrafo">{construirNarrativa()}</p>
               </div>
             ) : (
               <div className="fk-card">
@@ -249,7 +323,14 @@ export default function AreaPage() {
                       )}
                     </div>
                     <div className="fk-kpi-row-grafico">
-                      <GraficoTendenciaIndicador valores={serieCompleta} unidad={ind.unidad} />
+                      <GraficoTendenciaIndicador
+                        valores={serieCompleta}
+                        unidad={ind.unidad}
+                        direccion={ind.direccion}
+                        metaDefecto={ind.metaDefecto}
+                        umbralVerde={ind.umbralVerde}
+                        umbralAmarillo={ind.umbralAmarillo}
+                      />
                     </div>
                   </div>
                 );

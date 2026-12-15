@@ -1358,34 +1358,49 @@ tr:last-child td {
   content: "⚠";
 }
 
-.fk-highlights {
+.fk-reporte-gerencial {
   background: #fff;
   border: 1px solid var(--fk-gray);
-  border-left: 3px solid var(--fk-cyan);
+  border-left: 3px solid var(--fk-critico);
   border-radius: 10px;
-  padding: 16px 20px;
+  padding: 18px 22px;
   margin-bottom: 20px;
 }
 
-.fk-highlights-titulo {
+.fk-reporte-eyebrow {
+  font-family: var(--fk-font-sans);
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--fk-critico);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin: 0 0 4px;
+}
+
+.fk-reporte-subtitulo {
+  font-size: 0.78rem;
+  color: #94a3b8;
+  margin: 0 0 12px;
+}
+
+.fk-reporte-parrafo {
   font-family: var(--fk-font-sans);
   font-size: 0.95rem;
-  font-weight: 700;
-  color: var(--fk-navy);
-  margin: 0 0 10px;
+  line-height: 1.65;
+  color: #334155;
+  margin: 0;
 }
 
-.fk-highlights-pills {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 8px;
+.fk-num-ok {
+  color: var(--fk-exito);
 }
 
-.fk-highlights-nota {
-  font-size: 0.82rem;
-  color: #475569;
-  margin: 4px 0 0;
+.fk-num-warn {
+  color: var(--fk-atencion);
+}
+
+.fk-num-bad {
+  color: var(--fk-critico);
 }
 
 .fk-kpi-list {
@@ -1420,6 +1435,14 @@ tr:last-child td {
 
 .fk-kpi-row-grafico {
   min-width: 0;
+}
+
+.fk-kpi-row-grafico .grafico-svg {
+  height: 110px;
+}
+
+.fk-kpi-row-grafico .grafico-evolutivo {
+  position: relative;
 }
 
 .fk-kpi-fecha-dato {
@@ -1691,6 +1714,71 @@ tr:last-child td {
 
 .fk-grafico-tabla td {
   color: var(--fk-navy);
+}
+
+.fk-grafico-ejecutivo {
+  width: 100%;
+}
+
+.fk-grafico-var {
+  margin-bottom: 6px;
+  padding-bottom: 6px;
+  border-bottom: 1px dashed var(--fk-gray);
+}
+
+.fk-grafico-var-titulo {
+  font-size: 0.66rem;
+  color: #94a3b8;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  margin: 0 0 2px;
+}
+
+.fk-grafico-var-cuerpo {
+  position: relative;
+}
+
+.fk-grafico-var-svg {
+  width: 100%;
+  height: 30px;
+  display: block;
+}
+
+.fk-grafico-var-etiquetas {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.fk-grafico-var-etiquetas span {
+  position: absolute;
+  transform: translateX(-50%);
+  font-size: 0.64rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.fk-var-sube {
+  color: #16a34a;
+}
+
+.fk-var-baja {
+  color: #dc2626;
+}
+
+.fk-grafico-barras-etiquetas {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.fk-grafico-barras-etiquetas span {
+  position: absolute;
+  transform: translate(-50%, calc(-100% - 2px));
+  font-size: 0.64rem;
+  font-weight: 600;
+  color: var(--fk-navy);
+  white-space: nowrap;
 }
 
 @media (max-width: 860px) {

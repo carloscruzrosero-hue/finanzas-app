@@ -42,6 +42,9 @@ export default function CatalogoIndicadores() {
   const [exito, setExito] = useState("");
   const [historialDeId, setHistorialDeId] = useState<number | null>(null);
   const [historial, setHistorial] = useState<RegistroAuditoria[]>([]);
+  const [metaAnualDeId, setMetaAnualDeId] = useState<number | null>(null);
+  const [metaAnualForm, setMetaAnualForm] = useState({ anio: String(new Date().getFullYear()), meta: "" });
+  const [guardandoMetaAnual, setGuardandoMetaAnual] = useState(false);
 
   function cargar() {
     api
@@ -115,6 +118,38 @@ export default function CatalogoIndicadores() {
         setHistorialDeId(ind.id);
       })
       .catch((err) => setError(mensajeError(err)));
+  }
+
+  function abrirMetaAnual(ind: Indicator) {
+    if (metaAnualDeId === ind.id) {
+      setMetaAnualDeId(null);
+      return;
+    }
+    setError("");
+    setMetaAnualForm({ anio: String(new Date().getFullYear()), meta: ind.metaDefecto === null ? "" : String(ind.metaDefecto) });
+    setMetaAnualDeId(ind.id);
+  }
+
+  async function guardarMetaAnual(ind: Indicator) {
+    if (metaAnualForm.meta === "") {
+      setError("Ingresa un valor de meta.");
+      return;
+    }
+    setError("");
+    setExito("");
+    setGuardandoMetaAnual(true);
+    try {
+      await api.put(`/indicadores/${ind.id}/meta-anual`, {
+        anio: Number(metaAnualForm.anio),
+        meta: Number(metaAnualForm.meta),
+      });
+      setExito(`Meta aplicada a los 12 meses de ${metaAnualForm.anio} en "${ind.nombre}".`);
+      setMetaAnualDeId(null);
+    } catch (err) {
+      setError(mensajeError(err));
+    } finally {
+      setGuardandoMetaAnual(false);
+    }
   }
 
   async function alternarActivo(ind: Indicator) {
@@ -245,12 +280,60 @@ export default function CatalogoIndicadores() {
                     <button className={`btn ${ind.activo ? "btn-danger" : "btn-secondary"}`} onClick={() => alternarActivo(ind)}>
                       {ind.activo ? "Desactivar" : "Activar"}
                     </button>
+                    <button className="btn btn-secondary" onClick={() => abrirMetaAnual(ind)}>
+                      {metaAnualDeId === ind.id ? "Cancelar" : "Meta anual"}
+                    </button>
                     <button className="btn btn-secondary" onClick={() => verHistorial(ind)}>
                       {historialDeId === ind.id ? "Ocultar historial" : "Ver historial"}
                     </button>
                   </td>
                 </tr>
               ))}
+              {metaAnualDeId !== null &&
+                indicadores
+                  .filter((ind) => ind.id === metaAnualDeId)
+                  .map((ind) => (
+                    <tr key={`meta-anual-${ind.id}`}>
+                      <td colSpan={8} style={{ background: "#f8fafc" }}>
+                        <p style={{ fontWeight: 600, fontSize: "0.85rem", margin: "8px 0" }}>
+                          Aplicar la misma meta a los 12 meses — {ind.nombre}
+                        </p>
+                        <p className="text-muted" style={{ fontSize: "0.8rem", margin: "0 0 10px" }}>
+                          Sobrescribe la meta de cada mes del año elegido (no toca los valores Real ya cargados). Útil
+                          cuando la meta es la misma todo el año, en vez de entrarla mes a mes en "Ingreso de datos".
+                        </p>
+                        <div style={{ display: "flex", gap: 10, alignItems: "flex-end", flexWrap: "wrap" }}>
+                          <div className="field" style={{ margin: 0 }}>
+                            <label>Año</label>
+                            <input
+                              type="number"
+                              value={metaAnualForm.anio}
+                              onChange={(e) => setMetaAnualForm({ ...metaAnualForm, anio: e.target.value })}
+                              style={{ width: 100 }}
+                            />
+                          </div>
+                          <div className="field" style={{ margin: 0 }}>
+                            <label>Meta ({ind.unidad})</label>
+                            <input
+                              type="number"
+                              step="0.01"
+                              value={metaAnualForm.meta}
+                              onChange={(e) => setMetaAnualForm({ ...metaAnualForm, meta: e.target.value })}
+                              style={{ width: 120 }}
+                            />
+                          </div>
+                          <button
+                            className="btn"
+                            style={{ background: "#174B82", color: "#fff" }}
+                            disabled={guardandoMetaAnual}
+                            onClick={() => guardarMetaAnual(ind)}
+                          >
+                            {guardandoMetaAnual ? "Aplicando..." : "Aplicar a los 12 meses"}
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
               {historialDeId !== null &&
                 indicadores
                   .filter((ind) => ind.id === historialDeId)

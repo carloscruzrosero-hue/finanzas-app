@@ -71,6 +71,14 @@ export function ultimoValorConDatos(valores: IndicatorValue[], indicatorId: numb
     .sort((a, b) => (b.anio - a.anio) || (b.mes - a.mes))[0];
 }
 
+// Variación del Real contra el mismo mes del año anterior — para el "resumen gerencial"
+// del área, que compara contra el mismo período del año pasado, no solo el mes previo.
+export function calcularVariacionInteranual(valores: IndicatorValue[], indicatorId: number, anio: number, mes: number): Variacion | null {
+  const actual = valorDelMes(valores, indicatorId, anio, mes);
+  const anterior = valorDelMes(valores, indicatorId, anio - 1, mes);
+  return calcularVariacion(actual?.real ?? null, anterior?.real ?? null);
+}
+
 // El backend solo devuelve filas que existen (un mes sin dato no tiene fila) — para
 // graficar la tendencia hay que completar los meses faltantes con null, si no, los pocos
 // meses con dato quedan repartidos a lo ancho de todo el eje como si fueran consecutivos,

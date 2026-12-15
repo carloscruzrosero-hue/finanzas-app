@@ -189,4 +189,43 @@ router.put("/:id", requireRole("SUPERADMIN", "ADMIN"), async (req, res, next) =>
   }
 });
 
+const metaAnualSchema = z.object({
+  anio: z.number().int().min(ANIO_INICIO_HISTORICO),
+  meta: z.number(),
+});
+
+// Muchas metas son el mismo valor los 12 meses del año (ver catálogo inicial sugerido) —
+// en vez de obligar a entrar mes por mes en "Ingreso de datos", esto escribe el mismo
+// `meta` en los 12 IndicatorValue de ese año de una sola vez, sin tocar `real`.
+router.put("/:id/meta-anual", requireRole("SUPERADMIN", "ADMIN"), async (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+    const indicador = await prisma.indicator.findUnique({ where: { id } });
+    if (!indicador) return res.status(404).json({ error: "Indicador no encontrado." });
+
+    const { anio, meta } = metaAnualSchema.parse(req.body);
+
+    for (let mes = 1; mes <= 12; mes++) {
+      await prisma.indicatorValue.upsert({
+        where: { indicatorId_anio_mes: { indicatorId: id, anio, mes } },
+        create: { indicatorId: id, anio, mes, real: null, meta, actualizadoPorId: req.usuario!.id },
+        update: { meta, actualizadoPorId: req.usuario!.id },
+      });
+    }
+
+    await registrarAuditoria({
+      actorUserId: req.usuario!.id,
+      actorNombre: req.usuario!.nombre,
+      accion: "ACTUALIZAR_META_ANUAL",
+      entidad: "Indicator",
+      entidadId: id,
+      valorNuevo: { anio, meta },
+    });
+
+    res.json({ ok: true, anio, meta });
+  } catch (err) {
+    next(err);
+  }
+});
+
 export default router;
