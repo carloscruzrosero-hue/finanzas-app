@@ -51,8 +51,8 @@ export function calcularVariacion(actual: number | null, anterior: number | null
 // indicadores de tasa/porcentaje como de conteo; no es una suma porque mezclar unidades
 // (%, USD, #, horas) bajo una sola regla de acumulado no tiene una única respuesta
 // correcta sin más contexto del catálogo (se puede ajustar por indicador más adelante).
-export function calcularPromedioYTD(valores: IndicatorValue[], anio: number): number | null {
-  const delAnio = valores.filter((v) => v.anio === anio && v.real !== null);
+export function calcularPromedioYTD(valores: IndicatorValue[], indicatorId: number, anio: number): number | null {
+  const delAnio = valores.filter((v) => v.indicatorId === indicatorId && v.anio === anio && v.real !== null);
   if (delAnio.length === 0) return null;
   const suma = delAnio.reduce((acc, v) => acc + (v.real as number), 0);
   return suma / delAnio.length;
@@ -60,6 +60,15 @@ export function calcularPromedioYTD(valores: IndicatorValue[], anio: number): nu
 
 export function valorDelMes(valores: IndicatorValue[], indicatorId: number, anio: number, mes: number): IndicatorValue | undefined {
   return valores.find((v) => v.indicatorId === indicatorId && v.anio === anio && v.mes === mes);
+}
+
+// El mes calendario actual casi nunca tiene dato todavía (se carga a cierre de mes) —
+// para el tablero mostramos el último mes que sí tiene Real cargado, no el mes en curso,
+// para no mostrar "Sin datos" junto a una tendencia que claramente sí tiene historial.
+export function ultimoValorConDatos(valores: IndicatorValue[], indicatorId: number): IndicatorValue | undefined {
+  return valores
+    .filter((v) => v.indicatorId === indicatorId && v.real !== null && v.real !== undefined)
+    .sort((a, b) => (b.anio - a.anio) || (b.mes - a.mes))[0];
 }
 
 // El backend solo devuelve filas que existen (un mes sin dato no tiene fila) — para

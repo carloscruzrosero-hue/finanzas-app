@@ -14,8 +14,10 @@ import {
   calcularSemaforo,
   calcularVariacion,
   formatoIndicador,
+  nombreMesCorto,
   SEMAFORO_LABEL,
   serieMensualCompleta,
+  ultimoValorConDatos,
   valorDelMes,
 } from "../../utils/indicadores";
 import type { Semaforo } from "../../utils/indicadores";
@@ -66,6 +68,31 @@ export default function AreaPage() {
 
   const accionesAbiertas = acciones.filter((a) => ESTADOS_ACCION_ABIERTOS.includes(a.estado)).length;
   const accionesVencidas = acciones.filter((a) => a.vencida).length;
+
+  // Resumen del área: en vez de atarlo al mes calendario actual (que normalmente todavía
+  // no tiene dato cargado), toma el último mes con Real disponible de cada indicador, para
+  // que los "highlights" de arriba reflejen el cierre real más reciente, no un mes vacío.
+  const resumenArea = useMemo(() => {
+    let mesRef: { anio: number; mes: number } | null = null;
+    const conteo: Record<Semaforo, number> = { verde: 0, amarillo: 0, rojo: 0, gris: 0 };
+    let mejor: { nombre: string; pct: number } | null = null;
+    let peor: { nombre: string; pct: number } | null = null;
+
+    for (const ind of indicadores) {
+      const ultimo = ultimoValorConDatos(valores, ind.id);
+      const pct = calcularPctAvance(ultimo?.real ?? null, ultimo?.meta ?? ind.metaDefecto ?? null, ind.direccion);
+      conteo[calcularSemaforo(pct, ind.umbralVerde, ind.umbralAmarillo)]++;
+
+      if (ultimo && (!mesRef || ultimo.anio > mesRef.anio || (ultimo.anio === mesRef.anio && ultimo.mes > mesRef.mes))) {
+        mesRef = { anio: ultimo.anio, mes: ultimo.mes };
+      }
+      if (pct !== null) {
+        if (!mejor || pct > mejor.pct) mejor = { nombre: ind.nombre, pct };
+        if (!peor || pct < peor.pct) peor = { nombre: ind.nombre, pct };
+      }
+    }
+    return { mesRef, conteo, mejor, peor };
+  }, [indicadores, valores]);
 
   const anios = useMemo(() => {
     const lista = [];
@@ -161,37 +188,73 @@ export default function AreaPage() {
                 <p className="fk-contador-label">Acciones vencidas</p>
               </div>
             </div>
-            <div className="fk-kpi-grid">
-            {indicadores.map((ind) => {
-              const valorMesActual = valorDelMes(valores, ind.id, HOY.getFullYear(), HOY.getMonth() + 1);
-              const anterior = mesAnterior(HOY.getFullYear(), HOY.getMonth() + 1);
-              const valorMesAnterior = valorDelMes(valores, ind.id, anterior.anio, anterior.mes);
-              const pct = calcularPctAvance(valorMesActual?.real ?? null, valorMesActual?.meta ?? ind.metaDefecto ?? null, ind.direccion);
-              const semaforo: Semaforo = calcularSemaforo(pct, ind.umbralVerde, ind.umbralAmarillo);
-              const variacion = calcularVariacion(valorMesActual?.real ?? null, valorMesAnterior?.real ?? null);
-              const ytd = calcularPromedioYTD(valores, HOY.getFullYear());
-              const serieCompleta = serieMensualCompleta(valores, ind.id, ANIO_INICIO, 1, HOY.getFullYear(), HOY.getMonth() + 1);
 
-              return (
-                <div className="fk-kpi-card" key={ind.id}>
-                  <p className="fk-kpi-label">{ind.nombre}</p>
-                  <p className="fk-kpi-valor">{formatoIndicador(valorMesActual?.real ?? null, ind.unidad)}</p>
-                  <p className="fk-kpi-meta">Meta: {formatoIndicador(valorMesActual?.meta ?? ind.metaDefecto ?? null, ind.unidad)}</p>
-                  <span className={`fk-semaforo fk-semaforo-${semaforo}`}>
-                    {pct !== null ? `${Math.round(pct)}% avance` : SEMAFORO_LABEL[semaforo]}
-                  </span>
-                  {variacion && (
-                    <p className="fk-kpi-meta" style={{ marginTop: 8 }}>
-                      {variacion.diferencia >= 0 ? "↑" : "↓"} {formatoIndicador(Math.abs(variacion.diferencia), ind.unidad)} vs mes anterior
-                    </p>
-                  )}
-                  <p className="fk-kpi-meta">Prom. YTD {HOY.getFullYear()}: {formatoIndicador(ytd, ind.unidad)}</p>
-                  <div style={{ marginTop: 10 }}>
-                    <GraficoTendenciaIndicador valores={serieCompleta} unidad={ind.unidad} />
-                  </div>
+            {resumenArea.mesRef ? (
+              <div className="fk-highlights">
+                <h3 className="fk-highlights-titulo">Resumen — cierre de {nombreMes(resumenArea.mesRef.mes)} {resumenArea.mesRef.anio}</h3>
+                <div className="fk-highlights-pills">
+                  <span className="fk-semaforo fk-semaforo-verde">{resumenArea.conteo.verde} en meta</span>
+                  <span className="fk-semaforo fk-semaforo-amarillo">{resumenArea.conteo.amarillo} en riesgo</span>
+                  <span className="fk-semaforo fk-semaforo-rojo">{resumenArea.conteo.rojo} crítico</span>
+                  <span className="fk-semaforo fk-semaforo-gris">{resumenArea.conteo.gris} sin datos</span>
                 </div>
-              );
-            })}
+                {resumenArea.peor && resumenArea.peor.pct < 100 && (
+                  <p className="fk-highlights-nota">
+                    ⚠ Atención: <strong>{resumenArea.peor.nombre}</strong> ({Math.round(resumenArea.peor.pct)}% avance)
+                  </p>
+                )}
+                {resumenArea.mejor && resumenArea.mejor.nombre !== resumenArea.peor?.nombre && (
+                  <p className="fk-highlights-nota">
+                    ✓ Mejor desempeño: <strong>{resumenArea.mejor.nombre}</strong> ({Math.round(resumenArea.mejor.pct)}% avance)
+                  </p>
+                )}
+              </div>
+            ) : (
+              <div className="fk-card">
+                <p className="text-muted">Todavía no hay datos cargados para ningún indicador de esta área.</p>
+              </div>
+            )}
+
+            <div className="fk-kpi-list">
+              {indicadores.map((ind) => {
+                const ultimo = ultimoValorConDatos(valores, ind.id);
+                const mesRef = ultimo ? { anio: ultimo.anio, mes: ultimo.mes } : null;
+                const anterior = mesRef ? mesAnterior(mesRef.anio, mesRef.mes) : null;
+                const valorAnterior = anterior ? valorDelMes(valores, ind.id, anterior.anio, anterior.mes) : undefined;
+                const pct = calcularPctAvance(ultimo?.real ?? null, ultimo?.meta ?? ind.metaDefecto ?? null, ind.direccion);
+                const semaforo: Semaforo = calcularSemaforo(pct, ind.umbralVerde, ind.umbralAmarillo);
+                const variacion = calcularVariacion(ultimo?.real ?? null, valorAnterior?.real ?? null);
+                const anioYTD = mesRef?.anio ?? HOY.getFullYear();
+                const ytd = calcularPromedioYTD(valores, ind.id, anioYTD);
+                const serieCompleta = serieMensualCompleta(valores, ind.id, ANIO_INICIO, 1, HOY.getFullYear(), HOY.getMonth() + 1);
+
+                return (
+                  <div className="fk-kpi-row" key={ind.id}>
+                    <div className="fk-kpi-row-info">
+                      <p className="fk-kpi-label">{ind.nombre}</p>
+                      <div className="fk-kpi-row-valor-linea">
+                        <span className="fk-kpi-valor">{formatoIndicador(ultimo?.real ?? null, ind.unidad)}</span>
+                        <span className={`fk-semaforo fk-semaforo-${semaforo}`}>
+                          {pct !== null ? `${Math.round(pct)}% avance` : SEMAFORO_LABEL[semaforo]}
+                        </span>
+                      </div>
+                      <p className="fk-kpi-meta">Meta: {formatoIndicador(ultimo?.meta ?? ind.metaDefecto ?? null, ind.unidad)}</p>
+                      {variacion && (
+                        <p className="fk-kpi-meta">
+                          {variacion.diferencia >= 0 ? "↑" : "↓"} {formatoIndicador(Math.abs(variacion.diferencia), ind.unidad)} vs mes anterior
+                        </p>
+                      )}
+                      <p className="fk-kpi-meta">Prom. YTD {anioYTD}: {formatoIndicador(ytd, ind.unidad)}</p>
+                      {mesRef && (
+                        <p className="fk-kpi-fecha-dato">Datos a {nombreMesCorto(mesRef.mes)} {mesRef.anio}</p>
+                      )}
+                    </div>
+                    <div className="fk-kpi-row-grafico">
+                      <GraficoTendenciaIndicador valores={serieCompleta} unidad={ind.unidad} />
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </>
         ))}

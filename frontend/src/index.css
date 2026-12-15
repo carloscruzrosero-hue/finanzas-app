@@ -1358,6 +1358,83 @@ tr:last-child td {
   content: "⚠";
 }
 
+.fk-highlights {
+  background: #fff;
+  border: 1px solid var(--fk-gray);
+  border-left: 3px solid var(--fk-cyan);
+  border-radius: 10px;
+  padding: 16px 20px;
+  margin-bottom: 20px;
+}
+
+.fk-highlights-titulo {
+  font-family: var(--fk-font-sans);
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--fk-navy);
+  margin: 0 0 10px;
+}
+
+.fk-highlights-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.fk-highlights-nota {
+  font-size: 0.82rem;
+  color: #475569;
+  margin: 4px 0 0;
+}
+
+.fk-kpi-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+.fk-kpi-row {
+  display: grid;
+  grid-template-columns: minmax(220px, 320px) 1fr;
+  gap: 24px;
+  align-items: center;
+  background: #fff;
+  border: 1px solid var(--fk-gray);
+  border-radius: 10px;
+  padding: 18px 22px;
+}
+
+.fk-kpi-row-valor-linea {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+
+.fk-kpi-row-valor-linea .fk-kpi-valor {
+  margin: 0;
+}
+
+.fk-kpi-row-grafico {
+  min-width: 0;
+}
+
+.fk-kpi-fecha-dato {
+  font-size: 0.72rem;
+  color: #94a3b8;
+  font-style: italic;
+  margin: 4px 0 0;
+}
+
+@media (max-width: 760px) {
+  .fk-kpi-row {
+    grid-template-columns: 1fr;
+  }
+}
+
 .fk-contador-acciones {
   display: flex;
   gap: 14px;
