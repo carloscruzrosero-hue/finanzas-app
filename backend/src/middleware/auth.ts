@@ -1,6 +1,6 @@
 import { Request, Response, NextFunction } from "express";
 import { verificarToken, TokenPayload } from "../utils/auth";
-import type { App, RolUsuario } from "../utils/constants";
+import type { App, Area, RolUsuario } from "../utils/constants";
 
 declare global {
   namespace Express {
@@ -46,6 +46,22 @@ export function requireAppAccess(app: App) {
     }
     if (!req.usuario.apps.includes(app)) {
       return res.status(403).json({ error: "No tiene acceso a esta aplicación." });
+    }
+    next();
+  };
+}
+
+// Requiere poder editar esta área de Fukutsu: SUPERADMIN/ADMIN editan cualquier área sin
+// necesitar asignación; EDITOR solo las áreas en su token (ver UserAreaRole); LECTOR nunca.
+export function requireAreaEditor(area: Area) {
+  return (req: Request, res: Response, next: NextFunction) => {
+    if (!req.usuario) {
+      return res.status(401).json({ error: "No autenticado." });
+    }
+    const { rol, areas } = req.usuario;
+    const puedeEditar = rol === "SUPERADMIN" || rol === "ADMIN" || (rol === "EDITOR" && areas.includes(area));
+    if (!puedeEditar) {
+      return res.status(403).json({ error: "No tiene permisos para editar esta área." });
     }
     next();
   };

@@ -208,7 +208,7 @@ model User {
   nombre              String
   email               String      @unique
   passwordHash        String
-  rol                 String      @default("USUARIO") // SUPERADMIN | ADMIN | USUARIO
+  rol                 String      @default("LECTOR") // SUPERADMIN | ADMIN | EDITOR | LECTOR
   activo              Boolean     @default(true)
   debeCambiarPassword Boolean     @default(true)
   intentosFallidos    Int         @default(0)
@@ -216,7 +216,8 @@ model User {
   createdAt           DateTime    @default(now())
   updatedAt           DateTime    @updatedAt
 
-  accesos AppAccess[]
+  accesos    AppAccess[]
+  areasRoles UserAreaRole[]
 
   @@map("users")
 }
@@ -233,4 +234,41 @@ model AppAccess {
 
   @@unique([userId, app])
   @@map("app_access")
+}
+
+// Áreas de Fukutsu que un usuario con rol EDITOR puede editar (indicadores/acciones de
+// esa área) — solo tiene efecto para ese rol: SUPERADMIN/ADMIN editan todo sin necesitar
+// filas acá, y LECTOR no edita nada aunque tenga filas. El catálogo de áreas válidas es
+// fijo (ver AREAS en utils/constants.ts), no una tabla propia, porque a diferencia del
+// catálogo de indicadores (editable por admin) las áreas definen la navegación misma de
+// Fukutsu y no se esperan cambios frecuentes. Igual que apps en AppAccess, se embebe en
+// el JWT — revocar un área solo aplica desde el siguiente login.
+model UserAreaRole {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  area      String // ver AREAS en utils/constants.ts
+  createdAt DateTime @default(now())
+
+  @@unique([userId, area])
+  @@map("user_area_roles")
+}
+
+// Historial de cambios administrativos (quién, cuándo, qué cambió) — empieza cubriendo
+// la administración de usuarios/accesos/roles (Fase 2); se reutiliza para indicadores,
+// acciones y proyectos en fases posteriores. valorAnterior/valorNuevo guardan solo los
+// campos que cambiaron, no el objeto completo.
+model AuditLog {
+  id            Int      @id @default(autoincrement())
+  actorUserId   Int?
+  actorNombre   String // copia del nombre al momento del cambio, por si el actor se borra después
+  accion        String // CREAR | ACTUALIZAR | ACTIVAR | DESACTIVAR | RESETEAR_PASSWORD | ...
+  entidad       String // Usuario | AppAccess | UserAreaRole | ...
+  entidadId     Int?
+  valorAnterior Json?
+  valorNuevo    Json?
+  fecha         DateTime @default(now())
+
+  @@index([entidad, entidadId])
+  @@map("audit_log")
 }

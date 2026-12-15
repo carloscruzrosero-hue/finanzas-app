@@ -6,6 +6,7 @@ import CambiarPassword from "./pages/CambiarPassword";
 import LoginBondia from "./pages/bondia/Login";
 import LoginFukutsu from "./pages/fukutsu/Login";
 import PlaceholderFukutsu from "./pages/fukutsu/Placeholder";
+import Administracion from "./pages/fukutsu/Administracion";
 import Dashboard from "./pages/Dashboard";
 import Cuentas from "./pages/Cuentas";
 import Categorias from "./pages/Categorias";
@@ -41,6 +42,10 @@ export default function App() {
 
         <Route element={<RutaProtegida app="FUKUTSU" />}>
           <Route path="/fukutsu" element={<PlaceholderFukutsu />} />
+        </Route>
+
+        <Route element={<RutaProtegida app="FUKUTSU" rolesPermitidos={["SUPERADMIN", "ADMIN"]} />}>
+          <Route path="/fukutsu/administracion" element={<Administracion />} />
         </Route>
       </Routes>
     </BrowserRouter>

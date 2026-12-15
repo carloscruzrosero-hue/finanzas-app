@@ -31,5 +31,19 @@ export type EstadoCuota = (typeof ESTADOS_CUOTA)[number];
 export const APPS = ["BONDIA", "FUKUTSU"] as const;
 export type App = (typeof APPS)[number];
 
-export const ROLES_USUARIO = ["SUPERADMIN", "ADMIN", "USUARIO"] as const;
+// SUPERADMIN/ADMIN: acceso total (ADMIN no puede tocar al SUPERADMIN, ver
+// routes/usuarios.routes.ts). EDITOR: ve todo en Fukutsu, edita solo sus áreas
+// asignadas (ver UserAreaRole). LECTOR: solo ve, no edita ningún área.
+export const ROLES_USUARIO = ["SUPERADMIN", "ADMIN", "EDITOR", "LECTOR"] as const;
 export type RolUsuario = (typeof ROLES_USUARIO)[number];
+
+// Áreas de Fukutsu con pestaña propia (tablero + ingreso de datos + acciones pendientes).
+// Catálogo fijo (define la navegación), no editable desde la UI — ver UserAreaRole.
+export const AREAS = [
+  "COBRANZAS_GESTION",
+  "COBRANZAS_OPERACIONES",
+  "OPERACIONES_MASIVOS",
+  "OPERACIONES_CORPORATIVO",
+  "CALIDAD",
+] as const;
+export type Area = (typeof AREAS)[number];

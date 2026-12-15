@@ -1,5 +1,7 @@
+import type { Area } from "./fukutsu";
+
 export type AppNombre = "BONDIA" | "FUKUTSU";
-export type RolUsuario = "SUPERADMIN" | "ADMIN" | "USUARIO";
+export type RolUsuario = "SUPERADMIN" | "ADMIN" | "EDITOR" | "LECTOR";
 
 export interface Usuario {
   id: number;
@@ -7,6 +9,7 @@ export interface Usuario {
   email: string;
   rol: RolUsuario;
   apps: AppNombre[];
+  areas: Area[];
   debeCambiarPassword: boolean;
 }
 

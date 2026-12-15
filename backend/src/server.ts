@@ -2,8 +2,9 @@ import "dotenv/config";
 import express from "express";
 import cors from "cors";
 import { errorHandler } from "./middleware/errorHandler";
-import { requireAppAccess, requireAuth, requireSinCambioPendiente } from "./middleware/auth";
+import { requireAppAccess, requireAuth, requireRole, requireSinCambioPendiente } from "./middleware/auth";
 import authRoutes from "./routes/auth.routes";
+import usuariosRoutes from "./routes/usuarios.routes";
 import cuentasRoutes from "./routes/cuentas.routes";
 import categoriasRoutes from "./routes/categorias.routes";
 import transaccionesRoutes from "./routes/transacciones.routes";
@@ -26,6 +27,10 @@ app.get("/api/health", (_req, res) => {
 });
 
 app.use("/api/auth", authRoutes);
+
+// Administración de usuarios/accesos/roles por área — solo SUPERADMIN/ADMIN (ver
+// usuarios.routes.ts; no hay ningún endpoint ahí que un EDITOR/LECTOR deba usar).
+app.use("/api/usuarios", requireAuth, requireSinCambioPendiente, requireRole("SUPERADMIN", "ADMIN"), usuariosRoutes);
 
 // Bondía: mismas rutas de siempre, ahora detrás de auth + acceso a la app BONDIA.
 const requireBondia = [requireAuth, requireSinCambioPendiente, requireAppAccess("BONDIA")];

@@ -3,7 +3,7 @@ import { z } from "zod";
 import { prisma } from "../db";
 import { compararPassword, firmarToken, hashPassword, TokenPayload } from "../utils/auth";
 import { requireAuth } from "../middleware/auth";
-import { APPS, type App, type RolUsuario } from "../utils/constants";
+import { APPS, type App, type Area, type RolUsuario } from "../utils/constants";
 
 const router = Router();
 
@@ -14,7 +14,8 @@ const MINUTOS_BLOQUEO = 15;
 
 function payloadUsuario(
   usuario: { id: number; nombre: string; email: string; rol: string; debeCambiarPassword: boolean },
-  apps: App[]
+  apps: App[],
+  areas: Area[]
 ): TokenPayload {
   return {
     id: usuario.id,
@@ -22,6 +23,7 @@ function payloadUsuario(
     email: usuario.email,
     rol: usuario.rol as RolUsuario,
     apps,
+    areas,
     debeCambiarPassword: usuario.debeCambiarPassword,
   };
 }
@@ -36,7 +38,7 @@ router.post("/login", async (req, res, next) => {
   try {
     const { email, password, app } = loginSchema.parse(req.body);
 
-    const usuario = await prisma.user.findUnique({ where: { email }, include: { accesos: true } });
+    const usuario = await prisma.user.findUnique({ where: { email }, include: { accesos: true, areasRoles: true } });
     if (!usuario || !usuario.activo) {
       return res.status(401).json({ error: "Credenciales inválidas." });
     }
@@ -68,8 +70,9 @@ router.post("/login", async (req, res, next) => {
       await prisma.user.update({ where: { id: usuario.id }, data: { intentosFallidos: 0, bloqueadoHasta: null } });
     }
 
-    const token = firmarToken(payloadUsuario(usuario, apps));
-    res.json({ token, usuario: payloadUsuario(usuario, apps) });
+    const areas = usuario.areasRoles.map((a) => a.area as Area);
+    const token = firmarToken(payloadUsuario(usuario, apps, areas));
+    res.json({ token, usuario: payloadUsuario(usuario, apps, areas) });
   } catch (err) {
     next(err);
   }
@@ -84,7 +87,10 @@ router.post("/change-password", requireAuth, async (req, res, next) => {
   try {
     const { passwordActual, passwordNueva } = cambiarPasswordSchema.parse(req.body);
 
-    const usuario = await prisma.user.findUnique({ where: { id: req.usuario!.id }, include: { accesos: true } });
+    const usuario = await prisma.user.findUnique({
+      where: { id: req.usuario!.id },
+      include: { accesos: true, areasRoles: true },
+    });
     if (!usuario) return res.status(404).json({ error: "Usuario no encontrado." });
 
     const passwordValida = await compararPassword(passwordActual, usuario.passwordHash);
@@ -97,8 +103,9 @@ router.post("/change-password", requireAuth, async (req, res, next) => {
     });
 
     const apps = usuario.accesos.map((a) => a.app as App);
-    const token = firmarToken(payloadUsuario(actualizado, apps));
-    res.json({ token, usuario: payloadUsuario(actualizado, apps) });
+    const areas = usuario.areasRoles.map((a) => a.area as Area);
+    const token = firmarToken(payloadUsuario(actualizado, apps, areas));
+    res.json({ token, usuario: payloadUsuario(actualizado, apps, areas) });
   } catch (err) {
     next(err);
   }
