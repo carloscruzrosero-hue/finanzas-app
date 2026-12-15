@@ -59,3 +59,12 @@ export type DireccionIndicador = (typeof DIRECCIONES_INDICADOR)[number];
 export const ESTADOS_ACCION = ["ABIERTA", "EN_CURSO", "BLOQUEADA", "CERRADA"] as const;
 export type EstadoAccion = (typeof ESTADOS_ACCION)[number];
 export const ESTADOS_ACCION_ABIERTOS: readonly EstadoAccion[] = ["ABIERTA", "EN_CURSO", "BLOQUEADA"];
+
+export const ESTADOS_PROYECTO = ["EN_PLAN", "EN_CURSO", "EN_RIESGO", "ATRASADO", "CERRADO"] as const;
+export type EstadoProyecto = (typeof ESTADOS_PROYECTO)[number];
+// Dashboard general (sección 3 del prompt): "proyectos en riesgo" se calcula filtrando por
+// estos dos estados, no es un flag propio.
+export const ESTADOS_PROYECTO_EN_RIESGO: readonly EstadoProyecto[] = ["EN_RIESGO", "ATRASADO"];
+
+export const ESTADOS_HITO = ["PENDIENTE", "EN_CURSO", "COMPLETADO"] as const;
+export type EstadoHito = (typeof ESTADOS_HITO)[number];

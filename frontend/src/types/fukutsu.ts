@@ -101,6 +101,65 @@ export interface Action {
   vencida: boolean;
 }
 
+export const ESTADOS_PROYECTO = ["EN_PLAN", "EN_CURSO", "EN_RIESGO", "ATRASADO", "CERRADO"] as const;
+export type EstadoProyecto = (typeof ESTADOS_PROYECTO)[number];
+export const ESTADOS_PROYECTO_EN_RIESGO: readonly EstadoProyecto[] = ["EN_RIESGO", "ATRASADO"];
+
+export const ESTADOS_PROYECTO_LABEL: Record<EstadoProyecto, string> = {
+  EN_PLAN: "En plan",
+  EN_CURSO: "En curso",
+  EN_RIESGO: "En riesgo",
+  ATRASADO: "Atrasado",
+  CERRADO: "Cerrado",
+};
+
+export const ESTADOS_HITO = ["PENDIENTE", "EN_CURSO", "COMPLETADO"] as const;
+export type EstadoHito = (typeof ESTADOS_HITO)[number];
+
+export const ESTADOS_HITO_LABEL: Record<EstadoHito, string> = {
+  PENDIENTE: "Pendiente",
+  EN_CURSO: "En curso",
+  COMPLETADO: "Completado",
+};
+
+export interface ProjectMilestone {
+  id: number;
+  projectId: number;
+  nombre: string;
+  fecha: string;
+  estado: EstadoHito;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ProjectLog {
+  id: number;
+  projectId: number;
+  autorUserId: number | null;
+  autorNombre: string;
+  avance: string;
+  riesgos: string | null;
+  proximosPasos: string | null;
+  fecha: string;
+}
+
+export interface Project {
+  id: number;
+  nombre: string;
+  objetivo: string | null;
+  ownerId: number;
+  owner: { id: number; nombre: string };
+  areas: Area[];
+  fechaInicio: string;
+  fechaFin: string | null;
+  estado: EstadoProyecto;
+  pctAvance: number;
+  createdAt: string;
+  updatedAt: string;
+  hitos: ProjectMilestone[];
+  bitacora: ProjectLog[];
+}
+
 export interface RegistroAuditoria {
   id: number;
   actorUserId: number | null;

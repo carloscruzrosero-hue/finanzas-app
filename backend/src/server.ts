@@ -7,6 +7,7 @@ import authRoutes from "./routes/auth.routes";
 import usuariosRoutes from "./routes/usuarios.routes";
 import indicadoresRoutes from "./routes/indicadores.routes";
 import accionesRoutes from "./routes/acciones.routes";
+import proyectosRoutes from "./routes/proyectos.routes";
 import cuentasRoutes from "./routes/cuentas.routes";
 import categoriasRoutes from "./routes/categorias.routes";
 import transaccionesRoutes from "./routes/transacciones.routes";
@@ -40,6 +41,7 @@ app.use("/api/usuarios", requireAuth, requireSinCambioPendiente, requireRole("SU
 const requireFukutsu = [requireAuth, requireSinCambioPendiente, requireAppAccess("FUKUTSU")];
 app.use("/api/indicadores", requireFukutsu, indicadoresRoutes);
 app.use("/api/acciones", requireFukutsu, accionesRoutes);
+app.use("/api/proyectos", requireFukutsu, proyectosRoutes);
 
 // Bondía: mismas rutas de siempre, ahora detrás de auth + acceso a la app BONDIA.
 const requireBondia = [requireAuth, requireSinCambioPendiente, requireAppAccess("BONDIA")];

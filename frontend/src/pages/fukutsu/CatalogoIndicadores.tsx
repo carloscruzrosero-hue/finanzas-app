@@ -3,7 +3,8 @@ import type { FormEvent } from "react";
 import { api, mensajeError } from "../../services/api";
 import { Alerta } from "../../components/Alerta";
 import { AREAS, AREAS_LABEL } from "../../types/fukutsu";
-import type { DireccionIndicador, Indicator } from "../../types/fukutsu";
+import type { DireccionIndicador, Indicator, RegistroAuditoria } from "../../types/fukutsu";
+import { formatoFecha } from "../../utils/formato";
 
 const DIRECCIONES: { value: DireccionIndicador; label: string }[] = [
   { value: "MAS_ALTO_MEJOR", label: "Más alto es mejor" },
@@ -39,6 +40,8 @@ export default function CatalogoIndicadores() {
   const [mostrarForm, setMostrarForm] = useState(false);
   const [error, setError] = useState("");
   const [exito, setExito] = useState("");
+  const [historialDeId, setHistorialDeId] = useState<number | null>(null);
+  const [historial, setHistorial] = useState<RegistroAuditoria[]>([]);
 
   function cargar() {
     api
@@ -97,6 +100,21 @@ export default function CatalogoIndicadores() {
     } catch (err) {
       setError(mensajeError(err));
     }
+  }
+
+  function verHistorial(ind: Indicator) {
+    if (historialDeId === ind.id) {
+      setHistorialDeId(null);
+      return;
+    }
+    setError("");
+    api
+      .get<RegistroAuditoria[]>("/usuarios/auditoria", { params: { entidad: "Indicator", entidadId: ind.id } })
+      .then((res) => {
+        setHistorial(res.data);
+        setHistorialDeId(ind.id);
+      })
+      .catch((err) => setError(mensajeError(err)));
   }
 
   async function alternarActivo(ind: Indicator) {
@@ -227,9 +245,32 @@ export default function CatalogoIndicadores() {
                     <button className={`btn ${ind.activo ? "btn-danger" : "btn-secondary"}`} onClick={() => alternarActivo(ind)}>
                       {ind.activo ? "Desactivar" : "Activar"}
                     </button>
+                    <button className="btn btn-secondary" onClick={() => verHistorial(ind)}>
+                      {historialDeId === ind.id ? "Ocultar historial" : "Ver historial"}
+                    </button>
                   </td>
                 </tr>
               ))}
+              {historialDeId !== null &&
+                indicadores
+                  .filter((ind) => ind.id === historialDeId)
+                  .map((ind) => (
+                    <tr key={`historial-${ind.id}`}>
+                      <td colSpan={8} style={{ background: "#f8fafc" }}>
+                        <p style={{ fontWeight: 600, fontSize: "0.85rem", margin: "8px 0" }}>Historial de cambios — {ind.nombre}</p>
+                        {historial.length === 0 ? (
+                          <p className="text-muted" style={{ fontSize: "0.85rem" }}>Sin cambios registrados todavía.</p>
+                        ) : (
+                          historial.map((r) => (
+                            <p key={r.id} style={{ fontSize: "0.82rem", margin: "4px 0" }}>
+                              <strong>{formatoFecha(r.fecha)}</strong> · {r.actorNombre} · {r.accion}
+                              {r.valorNuevo && <span className="text-muted"> — {JSON.stringify(r.valorNuevo)}</span>}
+                            </p>
+                          ))
+                        )}
+                      </td>
+                    </tr>
+                  ))}
             </tbody>
           </table>
         </div>

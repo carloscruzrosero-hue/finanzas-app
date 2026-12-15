@@ -225,9 +225,20 @@ router.post("/:id/resetear-password", async (req, res, next) => {
   }
 });
 
-router.get("/auditoria", async (_req, res, next) => {
+// Sin filtros devuelve los últimos 100 cambios globales (vista general en Administración);
+// con entidad/entidadId filtra el historial de un recurso puntual (sección 4 del prompt:
+// "debe poder verse un historial por indicador" — aplica igual a Action/Project).
+router.get("/auditoria", async (req, res, next) => {
   try {
-    const registros = await prisma.auditLog.findMany({ orderBy: { fecha: "desc" }, take: 100 });
+    const { entidad, entidadId } = req.query as Record<string, string | undefined>;
+    const registros = await prisma.auditLog.findMany({
+      where: {
+        ...(entidad ? { entidad } : {}),
+        ...(entidadId ? { entidadId: Number(entidadId) } : {}),
+      },
+      orderBy: { fecha: "desc" },
+      take: 100,
+    });
     res.json(registros);
   } catch (err) {
     next(err);

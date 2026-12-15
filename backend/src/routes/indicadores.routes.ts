@@ -31,16 +31,19 @@ const MES_INICIO_HISTORICO = 1;
 
 // Registradas antes de "/:id" a propósito: Express matchea por orden y ":id" también
 // capturaría el literal "valores" si estas rutas fueran declaradas después.
+// Sin "area" devuelve el catálogo completo (todas las áreas activas) — lo usa el
+// Dashboard general (sección 3 del prompt) para consolidar KPIs de todas las áreas en
+// una sola llamada, en vez de una por área.
 router.get("/valores", async (req, res, next) => {
   try {
     const area = req.query.area as string | undefined;
-    if (!area || !AREAS.includes(area as Area)) {
-      return res.status(400).json({ error: "Debe indicar un área válida." });
+    if (area && !AREAS.includes(area as Area)) {
+      return res.status(400).json({ error: "Área no válida." });
     }
 
     const indicadores = await prisma.indicator.findMany({
-      where: { area, activo: true },
-      orderBy: [{ orden: "asc" }, { nombre: "asc" }],
+      where: { ...(area ? { area } : {}), activo: true },
+      orderBy: [{ area: "asc" }, { orden: "asc" }, { nombre: "asc" }],
     });
 
     const valores = await prisma.indicatorValue.findMany({

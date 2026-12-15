@@ -73,6 +73,13 @@ export function requireAreaEditor(area: Area) {
   };
 }
 
+// Proyectos (ver sección 8 del prompt): "los edita su owner o un admin. El resto solo
+// los ve." A diferencia de puedeEditarArea, no depende de áreas asignadas sino de ser
+// dueño del recurso puntual.
+export function puedeEditarProyecto(usuario: TokenPayload, ownerId: number): boolean {
+  return usuario.rol === "SUPERADMIN" || usuario.rol === "ADMIN" || usuario.id === ownerId;
+}
+
 export function requireRole(...roles: RolUsuario[]) {
   return (req: Request, res: Response, next: NextFunction) => {
     if (!req.usuario) {

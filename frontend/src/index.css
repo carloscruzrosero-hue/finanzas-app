@@ -1378,6 +1378,110 @@ tr:last-child td {
   margin: 4px 0 0;
 }
 
+.fk-badge-estado-proyecto-en_plan {
+  background: #f1f5f9;
+  color: var(--fk-pendiente);
+}
+
+.fk-badge-estado-proyecto-en_curso {
+  background: #dbeafe;
+  color: var(--fk-en-curso);
+}
+
+.fk-badge-estado-proyecto-en_riesgo {
+  background: #fef3c7;
+  color: var(--fk-atencion);
+}
+
+.fk-badge-estado-proyecto-atrasado {
+  background: #fee2e2;
+  color: var(--fk-critico);
+}
+
+.fk-badge-estado-proyecto-cerrado {
+  background: #dcfce7;
+  color: var(--fk-exito);
+}
+
+.fk-area-card {
+  text-decoration: none;
+  color: inherit;
+  display: block;
+  transition: box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.fk-area-card:hover {
+  border-color: var(--fk-blue);
+  box-shadow: 0 2px 10px rgba(23, 75, 130, 0.1);
+}
+
+.fk-area-card .fk-semaforo {
+  padding: 0;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+}
+
+.fk-area-card .fk-semaforo::before {
+  width: 100%;
+  height: 100%;
+}
+
+.fk-area-card-kpis {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.fk-area-card-kpis li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.8rem;
+  color: #475569;
+}
+
+.fk-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.fk-dot-verde {
+  background: var(--fk-exito);
+}
+
+.fk-dot-amarillo {
+  background: var(--fk-atencion);
+}
+
+.fk-dot-rojo {
+  background: var(--fk-critico);
+}
+
+.fk-dot-gris {
+  background: var(--fk-pendiente);
+}
+
+.fk-area-card-acciones {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--fk-gray);
+  font-size: 0.76rem;
+  color: #64748b;
+}
+
+.fk-area-card-acciones .vencida {
+  color: var(--fk-critico);
+  font-weight: 600;
+}
+
 .fk-tabs {
   display: flex;
   gap: 4px;

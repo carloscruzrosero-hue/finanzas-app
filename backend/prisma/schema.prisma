@@ -218,6 +218,7 @@ model User {
 
   accesos    AppAccess[]
   areasRoles UserAreaRole[]
+  proyectos  Project[]
 
   @@map("users")
 }
@@ -337,6 +338,64 @@ model ActionComment {
 
   @@index([actionId])
   @@map("action_comments")
+}
+
+// Proyectos de Fukutsu (ver sección 8 del prompt). ownerId es una relación real a User
+// (a diferencia de Action.responsable, texto libre): el permiso de edición depende de
+// comparar con el usuario autenticado (puedeEditarProyecto), así que necesita ser un id
+// real, no un nombre suelto. areas es un array nativo de Postgres porque, a diferencia
+// de un indicador o una acción, un proyecto puede tocar varias áreas a la vez y aquí solo
+// sirve para mostrar/agrupar, no para resolver permisos por área.
+model Project {
+  id          Int       @id @default(autoincrement())
+  nombre      String
+  objetivo    String?
+  ownerId     Int
+  owner       User      @relation(fields: [ownerId], references: [id])
+  areas       String[] // ver AREAS en utils/constants.ts
+  fechaInicio DateTime
+  fechaFin    DateTime?
+  estado      String    @default("EN_PLAN") // EN_PLAN | EN_CURSO | EN_RIESGO | ATRASADO | CERRADO
+  pctAvance   Int       @default(0)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  hitos    ProjectMilestone[]
+  bitacora ProjectLog[]
+
+  @@index([ownerId])
+  @@map("projects")
+}
+
+model ProjectMilestone {
+  id        Int      @id @default(autoincrement())
+  projectId Int
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  nombre    String
+  fecha     DateTime
+  estado    String   @default("PENDIENTE") // PENDIENTE | EN_CURSO | COMPLETADO
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([projectId])
+  @@map("project_milestones")
+}
+
+// Bitácora de seguimiento (sección 8: "entradas fechadas con avance, riesgos y próximos
+// pasos") — tres campos de texto libre, no un estado estructurado como las acciones.
+model ProjectLog {
+  id            Int      @id @default(autoincrement())
+  projectId     Int
+  project       Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  autorUserId   Int?
+  autorNombre   String
+  avance        String
+  riesgos       String?
+  proximosPasos String?
+  fecha         DateTime @default(now())
+
+  @@index([projectId])
+  @@map("project_logs")
 }
 
 // Historial de cambios administrativos (quién, cuándo, qué cambió) — empieza cubriendo
