@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
-import { Link } from "react-router-dom";
 import { api, mensajeError } from "../../services/api";
 import { Alerta } from "../../components/Alerta";
 import { usuarioActual } from "../../components/RutaProtegida";
@@ -144,21 +143,15 @@ export default function Administracion() {
   }
 
   return (
-    <div className="pantalla-auth-columna" style={{ background: "#F1F6FC", minHeight: "100vh", alignItems: "stretch", padding: "32px 24px" }}>
-      <div style={{ maxWidth: 1040, margin: "0 auto", width: "100%" }}>
-        <div className="flex-between" style={{ marginBottom: 16 }}>
-          <div>
-            <Link to="/fukutsu" style={{ color: "#174B82", fontSize: 14 }}>
-              &larr; Volver
-            </Link>
-            <h2 className="page-title" style={{ color: "#0C2546", marginTop: 4 }}>
-              Administración de usuarios
-            </h2>
-          </div>
-          <button className="btn" style={{ background: "#174B82", color: "#fff" }} onClick={() => (mostrarForm ? cancelar() : setMostrarForm(true))}>
-            {mostrarForm ? "Cancelar" : "+ Nuevo usuario"}
-          </button>
-        </div>
+    <div>
+      <div className="flex-between" style={{ marginBottom: 16 }}>
+        <h2 className="fk-titulo" style={{ marginBottom: 0 }}>
+          Administración de usuarios
+        </h2>
+        <button className="btn" style={{ background: "#174B82", color: "#fff" }} onClick={() => (mostrarForm ? cancelar() : setMostrarForm(true))}>
+          {mostrarForm ? "Cancelar" : "+ Nuevo usuario"}
+        </button>
+      </div>
 
         {error && <Alerta tipo="error" mensaje={error} onClose={() => setError("")} />}
         {exito && <Alerta tipo="success" mensaje={exito} onClose={() => setExito("")} />}
@@ -341,7 +334,6 @@ export default function Administracion() {
             </table>
           </div>
         )}
-      </div>
     </div>
   );
 }

@@ -47,3 +47,9 @@ export const AREAS = [
   "CALIDAD",
 ] as const;
 export type Area = (typeof AREAS)[number];
+
+// Define cómo se calcula el % de avance de un indicador (ver routes/indicadores.routes.ts
+// y frontend/src/utils/indicadores.ts): MAS_ALTO_MEJOR = real/meta; MAS_BAJO_MEJOR =
+// meta/real (invertido, para que bajar del umbral siga siendo "bueno").
+export const DIRECCIONES_INDICADOR = ["MAS_ALTO_MEJOR", "MAS_BAJO_MEJOR"] as const;
+export type DireccionIndicador = (typeof DIRECCIONES_INDICADOR)[number];

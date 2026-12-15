@@ -254,6 +254,49 @@ model UserAreaRole {
   @@map("user_area_roles")
 }
 
+// Catálogo de indicadores de Fukutsu (editable por admin, no fijo en código — ver sección
+// 5 del prompt). direccion define cómo se calcula el % de avance en el frontend: si es
+// MAS_BAJO_MEJOR, se invierte (meta/real) para que superar la meta hacia abajo siga dando
+// un % >= 100. umbralVerde/umbralAmarillo son el semáforo de ese % de avance, configurables
+// por indicador porque no todos los indicadores toleran la misma holgura.
+model Indicator {
+  id             Int      @id @default(autoincrement())
+  nombre         String
+  area           String // ver AREAS en utils/constants.ts
+  unidad         String // texto libre: "%", "USD", "#", "horas", "días"...
+  direccion      String   @default("MAS_ALTO_MEJOR") // MAS_ALTO_MEJOR | MAS_BAJO_MEJOR
+  metaDefecto    Float?
+  umbralVerde    Float    @default(100)
+  umbralAmarillo Float    @default(90)
+  orden          Int      @default(0)
+  activo         Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  valores IndicatorValue[]
+
+  @@index([area])
+  @@map("indicators")
+}
+
+// Valor mensual (Real y Meta) de un indicador — un registro por (indicador, año, mes).
+// actualizadoPorId no es una relación FK (igual que AuditLog.actorUserId) para no acoplar
+// el dato histórico a que el usuario siga existiendo.
+model IndicatorValue {
+  id               Int       @id @default(autoincrement())
+  indicatorId      Int
+  indicator        Indicator @relation(fields: [indicatorId], references: [id], onDelete: Cascade)
+  anio             Int
+  mes              Int // 1-12
+  real             Float?
+  meta             Float?
+  actualizadoPorId Int?
+  updatedAt        DateTime  @updatedAt
+
+  @@unique([indicatorId, anio, mes])
+  @@map("indicator_values")
+}
+
 // Historial de cambios administrativos (quién, cuándo, qué cambió) — empieza cubriendo
 // la administración de usuarios/accesos/roles (Fase 2); se reutiliza para indicadores,
 // acciones y proyectos en fases posteriores. valorAnterior/valorNuevo guardan solo los

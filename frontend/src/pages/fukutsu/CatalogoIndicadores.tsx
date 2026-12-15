@@ -1,0 +1,238 @@
+import { useEffect, useState } from "react";
+import type { FormEvent } from "react";
+import { api, mensajeError } from "../../services/api";
+import { Alerta } from "../../components/Alerta";
+import { AREAS, AREAS_LABEL } from "../../types/fukutsu";
+import type { DireccionIndicador, Indicator } from "../../types/fukutsu";
+
+const DIRECCIONES: { value: DireccionIndicador; label: string }[] = [
+  { value: "MAS_ALTO_MEJOR", label: "Más alto es mejor" },
+  { value: "MAS_BAJO_MEJOR", label: "Más bajo es mejor" },
+];
+
+interface FormularioIndicador {
+  nombre: string;
+  area: string;
+  unidad: string;
+  direccion: DireccionIndicador;
+  metaDefecto: string;
+  umbralVerde: string;
+  umbralAmarillo: string;
+  orden: string;
+}
+
+const FORM_VACIO: FormularioIndicador = {
+  nombre: "",
+  area: AREAS[0],
+  unidad: "%",
+  direccion: "MAS_ALTO_MEJOR",
+  metaDefecto: "",
+  umbralVerde: "100",
+  umbralAmarillo: "90",
+  orden: "0",
+};
+
+export default function CatalogoIndicadores() {
+  const [indicadores, setIndicadores] = useState<Indicator[]>([]);
+  const [form, setForm] = useState<FormularioIndicador>(FORM_VACIO);
+  const [editandoId, setEditandoId] = useState<number | null>(null);
+  const [mostrarForm, setMostrarForm] = useState(false);
+  const [error, setError] = useState("");
+  const [exito, setExito] = useState("");
+
+  function cargar() {
+    api
+      .get<Indicator[]>("/indicadores", { params: { incluirInactivos: "true" } })
+      .then((res) => setIndicadores(res.data))
+      .catch((err) => setError(mensajeError(err)));
+  }
+
+  useEffect(cargar, []);
+
+  function editar(ind: Indicator) {
+    setEditandoId(ind.id);
+    setForm({
+      nombre: ind.nombre,
+      area: ind.area,
+      unidad: ind.unidad,
+      direccion: ind.direccion,
+      metaDefecto: ind.metaDefecto === null ? "" : String(ind.metaDefecto),
+      umbralVerde: String(ind.umbralVerde),
+      umbralAmarillo: String(ind.umbralAmarillo),
+      orden: String(ind.orden),
+    });
+    setMostrarForm(true);
+  }
+
+  function cancelar() {
+    setEditandoId(null);
+    setForm(FORM_VACIO);
+    setMostrarForm(false);
+  }
+
+  async function guardar(e: FormEvent) {
+    e.preventDefault();
+    setError("");
+    setExito("");
+    const payload = {
+      nombre: form.nombre,
+      area: form.area,
+      unidad: form.unidad,
+      direccion: form.direccion,
+      metaDefecto: form.metaDefecto === "" ? undefined : Number(form.metaDefecto),
+      umbralVerde: Number(form.umbralVerde),
+      umbralAmarillo: Number(form.umbralAmarillo),
+      orden: Number(form.orden),
+    };
+    try {
+      if (editandoId) {
+        await api.put(`/indicadores/${editandoId}`, payload);
+        setExito("Indicador actualizado.");
+      } else {
+        await api.post("/indicadores", payload);
+        setExito("Indicador creado.");
+      }
+      cancelar();
+      cargar();
+    } catch (err) {
+      setError(mensajeError(err));
+    }
+  }
+
+  async function alternarActivo(ind: Indicator) {
+    setError("");
+    try {
+      await api.put(`/indicadores/${ind.id}`, { activo: !ind.activo });
+      cargar();
+    } catch (err) {
+      setError(mensajeError(err));
+    }
+  }
+
+  return (
+    <div>
+      <div className="flex-between" style={{ marginBottom: 16 }}>
+        <h2 className="fk-titulo" style={{ marginBottom: 0 }}>
+          Catálogo de indicadores
+        </h2>
+        <button className="btn" style={{ background: "#174B82", color: "#fff" }} onClick={() => (mostrarForm ? cancelar() : setMostrarForm(true))}>
+          {mostrarForm ? "Cancelar" : "+ Nuevo indicador"}
+        </button>
+      </div>
+
+        {error && <Alerta tipo="error" mensaje={error} onClose={() => setError("")} />}
+        {exito && <Alerta tipo="success" mensaje={exito} onClose={() => setExito("")} />}
+
+        {mostrarForm && (
+          <form onSubmit={guardar} className="card" style={{ marginBottom: 20 }}>
+            <div className="form-grid">
+              <div className="field">
+                <label>Nombre</label>
+                <input required value={form.nombre} onChange={(e) => setForm({ ...form, nombre: e.target.value })} />
+              </div>
+              <div className="field">
+                <label>Área</label>
+                <select value={form.area} onChange={(e) => setForm({ ...form, area: e.target.value })}>
+                  {AREAS.map((a) => (
+                    <option key={a} value={a}>
+                      {AREAS_LABEL[a]}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="field">
+                <label>Unidad</label>
+                <input required placeholder="%, USD, #, horas..." value={form.unidad} onChange={(e) => setForm({ ...form, unidad: e.target.value })} />
+              </div>
+              <div className="field">
+                <label>Dirección</label>
+                <select value={form.direccion} onChange={(e) => setForm({ ...form, direccion: e.target.value as DireccionIndicador })}>
+                  {DIRECCIONES.map((d) => (
+                    <option key={d.value} value={d.value}>
+                      {d.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="field">
+                <label>Meta por defecto</label>
+                <input type="number" step="0.01" value={form.metaDefecto} onChange={(e) => setForm({ ...form, metaDefecto: e.target.value })} />
+              </div>
+              <div className="field">
+                <label>Umbral verde (%)</label>
+                <input required type="number" step="0.1" value={form.umbralVerde} onChange={(e) => setForm({ ...form, umbralVerde: e.target.value })} />
+              </div>
+              <div className="field">
+                <label>Umbral amarillo (%)</label>
+                <input
+                  required
+                  type="number"
+                  step="0.1"
+                  value={form.umbralAmarillo}
+                  onChange={(e) => setForm({ ...form, umbralAmarillo: e.target.value })}
+                />
+              </div>
+              <div className="field">
+                <label>Orden</label>
+                <input required type="number" value={form.orden} onChange={(e) => setForm({ ...form, orden: e.target.value })} />
+              </div>
+            </div>
+            <div className="field" style={{ marginTop: 16 }}>
+              <button type="submit" className="btn" style={{ background: "#174B82", color: "#fff" }}>
+                {editandoId ? "Guardar cambios" : "Crear indicador"}
+              </button>
+            </div>
+          </form>
+        )}
+
+        <div className="card" style={{ padding: 0 }}>
+          <table>
+            <thead>
+              <tr>
+                <th>Área</th>
+                <th>Nombre</th>
+                <th>Unidad</th>
+                <th>Dirección</th>
+                <th>Meta</th>
+                <th>Umbrales</th>
+                <th>Estado</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {indicadores.length === 0 && (
+                <tr>
+                  <td colSpan={8} className="text-muted" style={{ textAlign: "center", padding: 24 }}>
+                    No hay indicadores en el catálogo todavía.
+                  </td>
+                </tr>
+              )}
+              {indicadores.map((ind) => (
+                <tr key={ind.id}>
+                  <td>{AREAS_LABEL[ind.area]}</td>
+                  <td>{ind.nombre}</td>
+                  <td>{ind.unidad}</td>
+                  <td>{ind.direccion === "MAS_ALTO_MEJOR" ? "↑ Más alto mejor" : "↓ Más bajo mejor"}</td>
+                  <td>{ind.metaDefecto ?? "—"}</td>
+                  <td>
+                    {ind.umbralVerde}% / {ind.umbralAmarillo}%
+                  </td>
+                  <td>
+                    <span style={{ color: ind.activo ? "#16a34a" : "#dc2626", fontWeight: 600 }}>{ind.activo ? "Activo" : "Inactivo"}</span>
+                  </td>
+                  <td className="gap-sm">
+                    <button className="btn btn-secondary" onClick={() => editar(ind)}>
+                      Editar
+                    </button>
+                    <button className={`btn ${ind.activo ? "btn-danger" : "btn-secondary"}`} onClick={() => alternarActivo(ind)}>
+                      {ind.activo ? "Desactivar" : "Activar"}
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+    </div>
+  );
+}

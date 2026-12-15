@@ -1,12 +1,16 @@
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { Layout } from "./components/Layout";
+import { FukutsuLayout } from "./components/FukutsuLayout";
 import { RutaProtegida } from "./components/RutaProtegida";
 import SelectorApp from "./pages/SelectorApp";
 import CambiarPassword from "./pages/CambiarPassword";
 import LoginBondia from "./pages/bondia/Login";
 import LoginFukutsu from "./pages/fukutsu/Login";
-import PlaceholderFukutsu from "./pages/fukutsu/Placeholder";
+import DashboardGeneral from "./pages/fukutsu/DashboardGeneral";
+import AreaPage from "./pages/fukutsu/AreaPage";
+import Proyectos from "./pages/fukutsu/Proyectos";
 import Administracion from "./pages/fukutsu/Administracion";
+import CatalogoIndicadores from "./pages/fukutsu/CatalogoIndicadores";
 import Dashboard from "./pages/Dashboard";
 import Cuentas from "./pages/Cuentas";
 import Categorias from "./pages/Categorias";
@@ -41,11 +45,16 @@ export default function App() {
         </Route>
 
         <Route element={<RutaProtegida app="FUKUTSU" />}>
-          <Route path="/fukutsu" element={<PlaceholderFukutsu />} />
-        </Route>
+          <Route element={<FukutsuLayout />}>
+            <Route path="/fukutsu" element={<DashboardGeneral />} />
+            <Route path="/fukutsu/areas/:area" element={<AreaPage />} />
+            <Route path="/fukutsu/proyectos" element={<Proyectos />} />
 
-        <Route element={<RutaProtegida app="FUKUTSU" rolesPermitidos={["SUPERADMIN", "ADMIN"]} />}>
-          <Route path="/fukutsu/administracion" element={<Administracion />} />
+            <Route element={<RutaProtegida app="FUKUTSU" rolesPermitidos={["SUPERADMIN", "ADMIN"]} />}>
+              <Route path="/fukutsu/administracion" element={<Administracion />} />
+              <Route path="/fukutsu/administracion/indicadores" element={<CatalogoIndicadores />} />
+            </Route>
+          </Route>
         </Route>
       </Routes>
     </BrowserRouter>

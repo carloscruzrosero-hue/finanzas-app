@@ -1,0 +1,101 @@
+import type { DireccionIndicador, IndicatorValue } from "../types/fukutsu";
+
+export type Semaforo = "verde" | "amarillo" | "rojo" | "gris";
+
+// Tope de visualización para evitar que un real=0 en un indicador "más bajo es mejor"
+// (ej. 0 quejas) produzca un % de avance infinito o absurdamente grande.
+const TOPE_PCT = 999;
+
+// % de avance = Real / Meta; invertido (Meta / Real) cuando "más bajo es mejor", para que
+// superar la meta hacia abajo siga dando un % >= 100 (ver sección 5 del prompt).
+export function calcularPctAvance(real: number | null, meta: number | null, direccion: DireccionIndicador): number | null {
+  if (real === null || meta === null) return null;
+  if (direccion === "MAS_ALTO_MEJOR") {
+    if (meta === 0) return real === 0 ? 100 : null;
+    return Math.min((real / meta) * 100, TOPE_PCT);
+  }
+  if (real === 0) return meta === 0 ? 100 : TOPE_PCT;
+  return Math.min((meta / real) * 100, TOPE_PCT);
+}
+
+// Semáforo: verde >= umbralVerde, amarillo entre umbralAmarillo y umbralVerde, rojo debajo.
+export function calcularSemaforo(pctAvance: number | null, umbralVerde: number, umbralAmarillo: number): Semaforo {
+  if (pctAvance === null) return "gris";
+  if (pctAvance >= umbralVerde) return "verde";
+  if (pctAvance >= umbralAmarillo) return "amarillo";
+  return "rojo";
+}
+
+export const SEMAFORO_LABEL: Record<Semaforo, string> = {
+  verde: "En meta",
+  amarillo: "En riesgo",
+  rojo: "Crítico",
+  gris: "Sin datos",
+};
+
+export interface Variacion {
+  diferencia: number;
+  pctCambio: number | null;
+}
+
+// Variación del valor Real contra el mes anterior (en unidades del indicador, más el %
+// de cambio cuando el valor anterior no es cero).
+export function calcularVariacion(actual: number | null, anterior: number | null): Variacion | null {
+  if (actual === null || anterior === null) return null;
+  const diferencia = actual - anterior;
+  const pctCambio = anterior !== 0 ? (diferencia / Math.abs(anterior)) * 100 : null;
+  return { diferencia, pctCambio };
+}
+
+// Promedio de los meses del año en curso que ya tienen dato Real — funciona tanto para
+// indicadores de tasa/porcentaje como de conteo; no es una suma porque mezclar unidades
+// (%, USD, #, horas) bajo una sola regla de acumulado no tiene una única respuesta
+// correcta sin más contexto del catálogo (se puede ajustar por indicador más adelante).
+export function calcularPromedioYTD(valores: IndicatorValue[], anio: number): number | null {
+  const delAnio = valores.filter((v) => v.anio === anio && v.real !== null);
+  if (delAnio.length === 0) return null;
+  const suma = delAnio.reduce((acc, v) => acc + (v.real as number), 0);
+  return suma / delAnio.length;
+}
+
+export function valorDelMes(valores: IndicatorValue[], indicatorId: number, anio: number, mes: number): IndicatorValue | undefined {
+  return valores.find((v) => v.indicatorId === indicatorId && v.anio === anio && v.mes === mes);
+}
+
+// El backend solo devuelve filas que existen (un mes sin dato no tiene fila) — para
+// graficar la tendencia hay que completar los meses faltantes con null, si no, los pocos
+// meses con dato quedan repartidos a lo ancho de todo el eje como si fueran consecutivos,
+// en vez de respetar su posición cronológica real desde enero 2025.
+export function serieMensualCompleta(
+  valores: IndicatorValue[],
+  indicatorId: number,
+  anioInicio: number,
+  mesInicio: number,
+  anioFin: number,
+  mesFin: number
+): IndicatorValue[] {
+  const serie: IndicatorValue[] = [];
+  let anio = anioInicio;
+  let mes = mesInicio;
+  while (anio < anioFin || (anio === anioFin && mes <= mesFin)) {
+    const existente = valorDelMes(valores, indicatorId, anio, mes);
+    serie.push(existente ?? { id: 0, indicatorId, anio, mes, real: null, meta: null, actualizadoPorId: null, updatedAt: "" });
+    mes++;
+    if (mes > 12) {
+      mes = 1;
+      anio++;
+    }
+  }
+  return serie;
+}
+
+const NOMBRES_MES = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
+export function nombreMesCorto(mes: number): string {
+  return NOMBRES_MES[mes - 1] ?? String(mes);
+}
+
+export function formatoIndicador(valor: number | null, unidad: string): string {
+  if (valor === null) return "—";
+  const texto = Number.isInteger(valor) ? String(valor) : valor.toFixed(1);
+  return unidad === "%" ? `${texto}%` : `${texto} ${unidad}`;
+}

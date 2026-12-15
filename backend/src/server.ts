@@ -5,6 +5,7 @@ import { errorHandler } from "./middleware/errorHandler";
 import { requireAppAccess, requireAuth, requireRole, requireSinCambioPendiente } from "./middleware/auth";
 import authRoutes from "./routes/auth.routes";
 import usuariosRoutes from "./routes/usuarios.routes";
+import indicadoresRoutes from "./routes/indicadores.routes";
 import cuentasRoutes from "./routes/cuentas.routes";
 import categoriasRoutes from "./routes/categorias.routes";
 import transaccionesRoutes from "./routes/transacciones.routes";
@@ -31,6 +32,12 @@ app.use("/api/auth", authRoutes);
 // Administración de usuarios/accesos/roles por área — solo SUPERADMIN/ADMIN (ver
 // usuarios.routes.ts; no hay ningún endpoint ahí que un EDITOR/LECTOR deba usar).
 app.use("/api/usuarios", requireAuth, requireSinCambioPendiente, requireRole("SUPERADMIN", "ADMIN"), usuariosRoutes);
+
+// Fukutsu: catálogo de indicadores + ingreso mensual — permisos por rol/área se validan
+// dentro de indicadores.routes.ts (no todo el router es admin-only, a diferencia de
+// /api/usuarios).
+const requireFukutsu = [requireAuth, requireSinCambioPendiente, requireAppAccess("FUKUTSU")];
+app.use("/api/indicadores", requireFukutsu, indicadoresRoutes);
 
 // Bondía: mismas rutas de siempre, ahora detrás de auth + acceso a la app BONDIA.
 const requireBondia = [requireAuth, requireSinCambioPendiente, requireAppAccess("BONDIA")];

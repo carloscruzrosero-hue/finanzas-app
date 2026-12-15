@@ -12,6 +12,22 @@
   --color-success: #16a34a;
   --color-border: #e1e6eb;
   color-scheme: light;
+
+  /* Identidad FukutsuZ (ver FukutsuZ/FukutsuZ_Manual_Corporativo.pdf) — paleta y
+     tipografía propias, independientes de las de BONDIA (--color-*) de arriba. Prefijo
+     fk- para que nada de Fukutsu herede o choque con los estilos de Bondía. */
+  --fk-navy: #0c2546; /* Azul profundo: estructura/sidebar */
+  --fk-blue: #174b82; /* Azul corporativo: acciones primarias */
+  --fk-cyan: #38bdf8; /* Azul acento: selección/foco */
+  --fk-gray: #e2e8f0; /* Gris azulado: bordes/superficies neutras */
+  --fk-bg: #f1f6fc; /* Fondo claro de página */
+  --fk-exito: #16a34a;
+  --fk-atencion: #d97706;
+  --fk-critico: #dc2626;
+  --fk-en-curso: #3b82f6;
+  --fk-pendiente: #94a3b8;
+  --fk-font-sans: "IBM Plex Sans", sans-serif;
+  --fk-font-mono: "IBM Plex Mono", monospace;
 }
 
 * {
@@ -1109,5 +1125,288 @@ tr:last-child td {
   .fab {
     right: 18px;
     bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* ===== FukutsuZ — identidad propia (ver FukutsuZ_Manual_Corporativo.pdf) ===== */
+
+.fk-shell {
+  display: flex;
+  min-height: 100vh;
+  background: var(--fk-bg);
+  font-family: var(--fk-font-sans);
+}
+
+.fk-sidebar {
+  width: 240px;
+  flex-shrink: 0;
+  background: var(--fk-navy);
+  padding: 24px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.fk-sidebar-brand {
+  color: #fff;
+  font-weight: 700;
+  font-size: 1.2rem;
+  padding: 0 10px;
+  margin-bottom: 20px;
+}
+
+.fk-sidebar-brand span {
+  color: var(--fk-cyan);
+}
+
+.fk-sidebar a,
+.fk-sidebar button.fk-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  color: #cbd5e1;
+  text-decoration: none;
+  font-size: 0.86rem;
+  font-weight: 500;
+  border: none;
+  background: none;
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+}
+
+.fk-sidebar a:hover,
+.fk-sidebar button.fk-nav-item:hover {
+  background: rgba(255, 255, 255, 0.07);
+  color: #fff;
+}
+
+.fk-sidebar a.active {
+  background: var(--fk-blue);
+  color: #fff;
+}
+
+.fk-sidebar-separador {
+  border: none;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  margin: 12px 8px;
+}
+
+.fk-main {
+  flex: 1;
+  padding: 28px 32px;
+  max-width: 1180px;
+  min-width: 0;
+}
+
+.fk-titulo {
+  font-family: var(--fk-font-sans);
+  color: var(--fk-navy);
+  font-weight: 600;
+  font-size: 1.5rem;
+  margin: 0 0 4px;
+}
+
+.fk-subtitulo {
+  color: #64748b;
+  font-size: 0.92rem;
+  margin: 0 0 20px;
+}
+
+.fk-card {
+  background: #fff;
+  border: 1px solid var(--fk-gray);
+  border-radius: 10px;
+  padding: 20px;
+  margin-bottom: 20px;
+}
+
+.fk-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+.fk-kpi-card {
+  background: #fff;
+  border: 1px solid var(--fk-gray);
+  border-radius: 10px;
+  padding: 16px 18px;
+}
+
+.fk-kpi-label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  margin: 0 0 6px;
+}
+
+.fk-kpi-valor {
+  font-family: var(--fk-font-mono);
+  font-size: 1.7rem;
+  font-weight: 700;
+  color: var(--fk-navy);
+  margin: 0 0 6px;
+  line-height: 1.1;
+}
+
+.fk-kpi-meta {
+  font-size: 0.78rem;
+  color: #64748b;
+  margin: 0 0 8px;
+}
+
+.fk-semaforo {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.fk-semaforo::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.fk-semaforo-verde {
+  background: #dcfce7;
+  color: #16a34a;
+}
+
+.fk-semaforo-amarillo {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.fk-semaforo-rojo {
+  background: #fee2e2;
+  color: #dc2626;
+}
+
+.fk-semaforo-gris {
+  background: #f1f5f9;
+  color: #64748b;
+}
+
+.fk-tabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 18px;
+  border-bottom: 1px solid var(--fk-gray);
+}
+
+.fk-tab {
+  padding: 10px 6px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: #64748b;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: none;
+  cursor: pointer;
+  margin-right: 18px;
+}
+
+.fk-tab:hover {
+  color: var(--fk-blue);
+}
+
+.fk-tab.active {
+  color: var(--fk-blue);
+  border-bottom-color: var(--fk-blue);
+}
+
+.fk-tabla-ingreso input[type="number"] {
+  width: 84px;
+  padding: 6px 8px;
+  border: 1px solid var(--fk-gray);
+  border-radius: 6px;
+  font-family: var(--fk-font-mono);
+  font-size: 0.85rem;
+}
+
+.fk-tabla-ingreso input[type="number"]:disabled {
+  background: #f8fafc;
+  color: #94a3b8;
+}
+
+.fk-kpi-card .grafico-svg {
+  height: 70px;
+}
+
+.fk-grafico-ejes {
+  position: relative;
+  height: 14px;
+  margin-top: 2px;
+}
+
+.fk-grafico-ejes span {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  font-size: 0.68rem;
+  color: #94a3b8;
+  white-space: nowrap;
+}
+
+.fk-grafico-leyenda {
+  display: flex;
+  gap: 16px;
+  font-size: 0.78rem;
+  color: #64748b;
+  margin-top: 6px;
+}
+
+.fk-grafico-leyenda span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.fk-grafico-leyenda i {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  display: inline-block;
+}
+
+@media (max-width: 860px) {
+  .fk-shell {
+    flex-direction: column;
+  }
+
+  .fk-sidebar {
+    width: auto;
+    flex-direction: row;
+    overflow-x: auto;
+    padding: 10px;
+  }
+
+  .fk-sidebar-brand {
+    display: none;
+  }
+
+  .fk-sidebar a,
+  .fk-sidebar button.fk-nav-item {
+    white-space: nowrap;
+  }
+
+  .fk-sidebar-separador {
+    display: none;
+  }
+
+  .fk-main {
+    padding: 20px 16px;
   }
 }

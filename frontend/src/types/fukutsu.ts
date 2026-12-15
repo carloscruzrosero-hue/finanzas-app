@@ -36,6 +36,34 @@ export interface UsuarioAdmin {
   areasRoles: { area: Area }[];
 }
 
+export type DireccionIndicador = "MAS_ALTO_MEJOR" | "MAS_BAJO_MEJOR";
+
+export interface Indicator {
+  id: number;
+  nombre: string;
+  area: Area;
+  unidad: string;
+  direccion: DireccionIndicador;
+  metaDefecto: number | null;
+  umbralVerde: number;
+  umbralAmarillo: number;
+  orden: number;
+  activo: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface IndicatorValue {
+  id: number;
+  indicatorId: number;
+  anio: number;
+  mes: number;
+  real: number | null;
+  meta: number | null;
+  actualizadoPorId: number | null;
+  updatedAt: string;
+}
+
 export interface RegistroAuditoria {
   id: number;
   actorUserId: number | null;

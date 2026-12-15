@@ -51,16 +51,22 @@ export function requireAppAccess(app: App) {
   };
 }
 
-// Requiere poder editar esta área de Fukutsu: SUPERADMIN/ADMIN editan cualquier área sin
-// necesitar asignación; EDITOR solo las áreas en su token (ver UserAreaRole); LECTOR nunca.
+// SUPERADMIN/ADMIN editan cualquier área sin necesitar asignación; EDITOR solo las áreas
+// en su token (ver UserAreaRole); LECTOR nunca. Se exporta aparte de requireAreaEditor
+// porque algunas rutas (ver indicadores.routes.ts) solo conocen el área después de leer
+// el recurso (ej. el área de un indicador), no desde el path de la ruta.
+export function puedeEditarArea(usuario: TokenPayload, area: Area): boolean {
+  return usuario.rol === "SUPERADMIN" || usuario.rol === "ADMIN" || (usuario.rol === "EDITOR" && usuario.areas.includes(area));
+}
+
+// Requiere poder editar esta área de Fukutsu — usar cuando el área es fija en la ruta
+// (ver puedeEditarArea para el caso en que el área depende del recurso).
 export function requireAreaEditor(area: Area) {
   return (req: Request, res: Response, next: NextFunction) => {
     if (!req.usuario) {
       return res.status(401).json({ error: "No autenticado." });
     }
-    const { rol, areas } = req.usuario;
-    const puedeEditar = rol === "SUPERADMIN" || rol === "ADMIN" || (rol === "EDITOR" && areas.includes(area));
-    if (!puedeEditar) {
+    if (!puedeEditarArea(req.usuario, area)) {
       return res.status(403).json({ error: "No tiene permisos para editar esta área." });
     }
     next();
