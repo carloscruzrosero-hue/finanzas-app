@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { NavLink, Outlet, useLocation } from "react-router-dom";
+import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { Icono } from "./Iconos";
 import type { NombreIcono } from "./Iconos";
 
@@ -13,18 +13,18 @@ interface ItemNavegacion {
 }
 
 const ITEMS: ItemNavegacion[] = [
-  { to: "/", label: "Panel principal", corto: "Inicio", icono: "inicio", end: true },
-  { to: "/transacciones", label: "Transacciones", corto: "Movimientos", icono: "movimientos" },
-  { to: "/deudas", label: "Deudas pendientes", corto: "Deudas", icono: "deudas" },
-  { to: "/ordenes-permanentes", label: "Órdenes permanentes", corto: "Órdenes", icono: "ordenes" },
-  { to: "/transacciones-programadas", label: "Programadas", corto: "Programadas", icono: "programadas" },
-  { to: "/reportes", label: "Reportes", corto: "Reportes", icono: "reportes" },
-  { to: "/cuentas", label: "Cuentas", corto: "Cuentas", icono: "cuentas" },
-  { to: "/categorias", label: "Categorías", corto: "Categorías", icono: "categorias" },
+  { to: "/bondia", label: "Panel principal", corto: "Inicio", icono: "inicio", end: true },
+  { to: "/bondia/transacciones", label: "Transacciones", corto: "Movimientos", icono: "movimientos" },
+  { to: "/bondia/deudas", label: "Deudas pendientes", corto: "Deudas", icono: "deudas" },
+  { to: "/bondia/ordenes-permanentes", label: "Órdenes permanentes", corto: "Órdenes", icono: "ordenes" },
+  { to: "/bondia/transacciones-programadas", label: "Programadas", corto: "Programadas", icono: "programadas" },
+  { to: "/bondia/reportes", label: "Reportes", corto: "Reportes", icono: "reportes" },
+  { to: "/bondia/cuentas", label: "Cuentas", corto: "Cuentas", icono: "cuentas" },
+  { to: "/bondia/categorias", label: "Categorías", corto: "Categorías", icono: "categorias" },
 ];
 
 // En el móvil, la barra inferior muestra los destinos más usados; el resto vive en "Más".
-const RUTAS_BARRA_INFERIOR = ["/", "/transacciones", "/deudas", "/reportes"];
+const RUTAS_BARRA_INFERIOR = ["/bondia", "/bondia/transacciones", "/bondia/deudas", "/bondia/reportes"];
 const ITEMS_BARRA_INFERIOR = ITEMS.filter((i) => RUTAS_BARRA_INFERIOR.includes(i.to));
 const ITEMS_MAS = ITEMS.filter((i) => !RUTAS_BARRA_INFERIOR.includes(i.to));
 
@@ -51,6 +51,12 @@ function IsotipoBondia() {
 
 export function Layout() {
   const { pathname } = useLocation();
+  const navigate = useNavigate();
+  function cerrarSesion() {
+    localStorage.removeItem("token");
+    localStorage.removeItem("usuario");
+    navigate("/bondia/login");
+  }
   // La hoja "Más" queda abierta solo en la ruta donde se abrió: cualquier navegación
   // (un destino de la hoja o el botón atrás del teléfono) la cierra sola.
   const [masAbiertoEn, setMasAbiertoEn] = useState<string | null>(null);
@@ -77,6 +83,10 @@ export function Layout() {
               {item.label}
             </NavLink>
           ))}
+          <button type="button" className="sidebar-salir" onClick={cerrarSesion}>
+            <Icono nombre="salir" tamano={18} />
+            Cerrar sesión
+          </button>
         </nav>
       </aside>
 

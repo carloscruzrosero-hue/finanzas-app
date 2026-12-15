@@ -199,3 +199,38 @@ model PagoDeuda {
   @@index([cuotaId])
   @@map("pagos_deuda")
 }
+
+// Usuario de la plataforma (login compartido entre Bondía y Fukutsu — ver AppAccess
+// para qué app(s) puede usar cada uno). intentosFallidos/bloqueadoHasta implementan el
+// bloqueo temporal tras 5 intentos fallidos de login (ver auth.routes.ts).
+model User {
+  id                  Int         @id @default(autoincrement())
+  nombre              String
+  email               String      @unique
+  passwordHash        String
+  rol                 String      @default("USUARIO") // SUPERADMIN | ADMIN | USUARIO
+  activo              Boolean     @default(true)
+  debeCambiarPassword Boolean     @default(true)
+  intentosFallidos    Int         @default(0)
+  bloqueadoHasta      DateTime?
+  createdAt           DateTime    @default(now())
+  updatedAt           DateTime    @updatedAt
+
+  accesos AppAccess[]
+
+  @@map("users")
+}
+
+// A qué app(s) tiene acceso cada usuario (BONDIA, FUKUTSU o ambas). Se embebe como lista
+// de apps directamente en el JWT al iniciar sesión (ver utils/auth.ts), así que revocar
+// un acceso aquí solo aplica desde el siguiente login del usuario, no de inmediato.
+model AppAccess {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  app       String // BONDIA | FUKUTSU
+  createdAt DateTime @default(now())
+
+  @@unique([userId, app])
+  @@map("app_access")
+}

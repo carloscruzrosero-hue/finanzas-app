@@ -27,3 +27,9 @@ export type EstadoDeuda = (typeof ESTADOS_DEUDA)[number];
 
 export const ESTADOS_CUOTA = ["PENDIENTE", "PAGADA"] as const;
 export type EstadoCuota = (typeof ESTADOS_CUOTA)[number];
+
+export const APPS = ["BONDIA", "FUKUTSU"] as const;
+export type App = (typeof APPS)[number];
+
+export const ROLES_USUARIO = ["SUPERADMIN", "ADMIN", "USUARIO"] as const;
+export type RolUsuario = (typeof ROLES_USUARIO)[number];

@@ -2,6 +2,8 @@ import "dotenv/config";
 import express from "express";
 import cors from "cors";
 import { errorHandler } from "./middleware/errorHandler";
+import { requireAppAccess, requireAuth, requireSinCambioPendiente } from "./middleware/auth";
+import authRoutes from "./routes/auth.routes";
 import cuentasRoutes from "./routes/cuentas.routes";
 import categoriasRoutes from "./routes/categorias.routes";
 import transaccionesRoutes from "./routes/transacciones.routes";
@@ -23,14 +25,18 @@ app.get("/api/health", (_req, res) => {
   res.json({ estado: "ok" });
 });
 
-app.use("/api/cuentas", cuentasRoutes);
-app.use("/api/categorias", categoriasRoutes);
-app.use("/api/transacciones", transaccionesRoutes);
-app.use("/api/ordenes-permanentes", ordenesPermanentesRoutes);
-app.use("/api/deudas", deudasRoutes);
-app.use("/api/transacciones-programadas", transaccionesProgramadasRoutes);
-app.use("/api/reportes", reportesRoutes);
-app.use("/api/dashboard", dashboardRoutes);
+app.use("/api/auth", authRoutes);
+
+// Bondía: mismas rutas de siempre, ahora detrás de auth + acceso a la app BONDIA.
+const requireBondia = [requireAuth, requireSinCambioPendiente, requireAppAccess("BONDIA")];
+app.use("/api/cuentas", requireBondia, cuentasRoutes);
+app.use("/api/categorias", requireBondia, categoriasRoutes);
+app.use("/api/transacciones", requireBondia, transaccionesRoutes);
+app.use("/api/ordenes-permanentes", requireBondia, ordenesPermanentesRoutes);
+app.use("/api/deudas", requireBondia, deudasRoutes);
+app.use("/api/transacciones-programadas", requireBondia, transaccionesProgramadasRoutes);
+app.use("/api/reportes", requireBondia, reportesRoutes);
+app.use("/api/dashboard", requireBondia, dashboardRoutes);
 
 app.use(errorHandler);
 

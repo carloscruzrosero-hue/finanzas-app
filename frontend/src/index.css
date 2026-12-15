@@ -108,6 +108,28 @@ a {
   color: #fff;
 }
 
+.sidebar-salir {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: auto;
+  padding: 10px 12px;
+  border: none;
+  background: none;
+  border-radius: 8px;
+  font-size: 0.92rem;
+  font-weight: 500;
+  color: #cbd5e1;
+  cursor: pointer;
+  font-family: inherit;
+  text-align: left;
+}
+
+.sidebar-salir:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+}
+
 .main-content {
   flex: 1;
   padding: 28px 32px;
@@ -501,6 +523,97 @@ tr:last-child td {
   color: #94a3b8;
 }
 
+/* ---- Pantallas de autenticación: selector de app, login y cambio de contraseña ---- */
+.pantalla-auth {
+  min-height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: var(--color-bg);
+}
+
+.pantalla-auth-columna {
+  flex-direction: column;
+  gap: 24px;
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 380px;
+}
+
+.auth-card h2.page-title {
+  text-align: center;
+}
+
+.auth-subtitulo {
+  text-align: center;
+  color: #64748b;
+  font-size: 0.88rem;
+  margin: -12px 0 18px;
+}
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.auth-form .btn-primary {
+  justify-content: center;
+  padding: 11px;
+  font-size: 0.95rem;
+}
+
+.selector-apps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+  max-width: 560px;
+  width: 100%;
+}
+
+.selector-apps-titulo {
+  text-align: center;
+  margin: 0;
+}
+
+.tarjeta-app {
+  background: #fff;
+  border-radius: 16px;
+  padding: 28px 20px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+  text-decoration: none;
+  color: inherit;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.tarjeta-app:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.14);
+}
+
+.tarjeta-app h3 {
+  margin: 0;
+  font-family: "Montserrat", "Segoe UI", system-ui, sans-serif;
+}
+
+.tarjeta-app p {
+  margin: 0;
+  font-size: 0.85rem;
+  color: #64748b;
+}
+
+.tarjeta-app.proximamente {
+  opacity: 0.7;
+}
+
 .grafico-evolutivo {
   width: 100%;
 }
@@ -551,6 +664,13 @@ tr:last-child td {
   display: flex;
   align-items: center;
   justify-content: space-between;
+}
+
+.sidebar nav {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: 4px;
 }
 
 .sidebar nav a {
