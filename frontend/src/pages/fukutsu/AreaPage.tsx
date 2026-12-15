@@ -81,10 +81,10 @@ export default function AreaPage() {
   }
 
   function editar(indicatorId: number, campo: "real" | "meta", texto: string) {
-    setBorrador((b) => ({
-      ...b,
-      [indicatorId]: { real: campoEditado(indicatorId, "real"), meta: campoEditado(indicatorId, "meta"), ...b[indicatorId], [campo]: texto },
-    }));
+    setBorrador((b) => {
+      const actual = b[indicatorId] ?? { real: campoEditado(indicatorId, "real"), meta: campoEditado(indicatorId, "meta") };
+      return { ...b, [indicatorId]: { ...actual, [campo]: texto } };
+    });
   }
 
   async function guardar(indicatorId: number) {
