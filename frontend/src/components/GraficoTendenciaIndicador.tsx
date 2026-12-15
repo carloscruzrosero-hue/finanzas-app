@@ -76,6 +76,38 @@ export function GraficoTendenciaIndicador({ valores, unidad }: { valores: Indica
           <i style={{ background: "#94a3b8" }} /> Meta
         </span>
       </div>
+
+      {/* El SVG arriba solo deja ver la forma de la tendencia; sin esta tabla, el dato
+          exacto de cada mes solo era visible pasando el mouse punto por punto. */}
+      <div className="fk-grafico-tabla-wrap">
+        <table className="fk-grafico-tabla">
+          <thead>
+            <tr>
+              <th></th>
+              {conDatos.map((v) => (
+                <th key={`${v.anio}-${v.mes}`}>
+                  {nombreMesCorto(v.mes)}
+                  {v.mes === 1 ? ` ${v.anio}` : ""}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Real</td>
+              {conDatos.map((v) => (
+                <td key={`real-${v.anio}-${v.mes}`}>{formatoIndicador(v.real, unidad)}</td>
+              ))}
+            </tr>
+            <tr>
+              <td>Meta</td>
+              {conDatos.map((v) => (
+                <td key={`meta-${v.anio}-${v.mes}`}>{formatoIndicador(v.meta, unidad)}</td>
+              ))}
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

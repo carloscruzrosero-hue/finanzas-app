@@ -4,10 +4,9 @@ import { api, mensajeError } from "../../services/api";
 import { Alerta } from "../../components/Alerta";
 import { AREAS, AREAS_LABEL, ESTADOS_ACCION_ABIERTOS, ESTADOS_PROYECTO_EN_RIESGO, ESTADOS_PROYECTO_LABEL } from "../../types/fukutsu";
 import type { Action, Area, Indicator, IndicatorValue, Project } from "../../types/fukutsu";
-import { calcularPctAvance, calcularSemaforo } from "../../utils/indicadores";
+import { calcularPctAvance, calcularSemaforo, ultimoValorConDatos } from "../../utils/indicadores";
 import type { Semaforo } from "../../utils/indicadores";
 
-const HOY = new Date();
 // Severidad para elegir el "peor" semáforo de un área cuando tiene varios indicadores
 // (sección 3 del prompt: "un semáforo por área") — rojo pesa más que amarillo, y "sin
 // datos" (gris) pesa más que verde porque no tener dato no debería leerse como "bien".
@@ -42,8 +41,8 @@ export default function DashboardGeneral() {
     const indicadoresArea = indicadores.filter((i) => i.area === area);
     let semaforoArea: Semaforo = "gris";
     const kpisDestacados = indicadoresArea.slice(0, 3).map((ind) => {
-      const valorMes = valores.find((v) => v.indicatorId === ind.id && v.anio === HOY.getFullYear() && v.mes === HOY.getMonth() + 1);
-      const pct = calcularPctAvance(valorMes?.real ?? null, valorMes?.meta ?? ind.metaDefecto ?? null, ind.direccion);
+      const ultimo = ultimoValorConDatos(valores, ind.id);
+      const pct = calcularPctAvance(ultimo?.real ?? null, ultimo?.meta ?? ind.metaDefecto ?? null, ind.direccion);
       const semaforo = calcularSemaforo(pct, ind.umbralVerde, ind.umbralAmarillo);
       if (SEVERIDAD[semaforo] > SEVERIDAD[semaforoArea]) semaforoArea = semaforo;
       return { nombre: ind.nombre, pct, semaforo };

@@ -75,20 +75,21 @@ export default function AreaPage() {
   const resumenArea = useMemo(() => {
     let mesRef: { anio: number; mes: number } | null = null;
     const conteo: Record<Semaforo, number> = { verde: 0, amarillo: 0, rojo: 0, gris: 0 };
-    let mejor: { nombre: string; pct: number } | null = null;
-    let peor: { nombre: string; pct: number } | null = null;
+    let mejor: { nombre: string; pct: number; semaforo: Semaforo } | null = null;
+    let peor: { nombre: string; pct: number; semaforo: Semaforo } | null = null;
 
     for (const ind of indicadores) {
       const ultimo = ultimoValorConDatos(valores, ind.id);
       const pct = calcularPctAvance(ultimo?.real ?? null, ultimo?.meta ?? ind.metaDefecto ?? null, ind.direccion);
-      conteo[calcularSemaforo(pct, ind.umbralVerde, ind.umbralAmarillo)]++;
+      const semaforo = calcularSemaforo(pct, ind.umbralVerde, ind.umbralAmarillo);
+      conteo[semaforo]++;
 
       if (ultimo && (!mesRef || ultimo.anio > mesRef.anio || (ultimo.anio === mesRef.anio && ultimo.mes > mesRef.mes))) {
         mesRef = { anio: ultimo.anio, mes: ultimo.mes };
       }
       if (pct !== null) {
-        if (!mejor || pct > mejor.pct) mejor = { nombre: ind.nombre, pct };
-        if (!peor || pct < peor.pct) peor = { nombre: ind.nombre, pct };
+        if (!mejor || pct > mejor.pct) mejor = { nombre: ind.nombre, pct, semaforo };
+        if (!peor || pct < peor.pct) peor = { nombre: ind.nombre, pct, semaforo };
       }
     }
     return { mesRef, conteo, mejor, peor };
@@ -200,12 +201,12 @@ export default function AreaPage() {
                 </div>
                 {resumenArea.peor && resumenArea.peor.pct < 100 && (
                   <p className="fk-highlights-nota">
-                    ⚠ Atención: <strong>{resumenArea.peor.nombre}</strong> ({Math.round(resumenArea.peor.pct)}% avance)
+                    ⚠ Atención: <strong>{resumenArea.peor.nombre}</strong> ({SEMAFORO_LABEL[resumenArea.peor.semaforo]})
                   </p>
                 )}
                 {resumenArea.mejor && resumenArea.mejor.nombre !== resumenArea.peor?.nombre && (
                   <p className="fk-highlights-nota">
-                    ✓ Mejor desempeño: <strong>{resumenArea.mejor.nombre}</strong> ({Math.round(resumenArea.mejor.pct)}% avance)
+                    ✓ Mejor desempeño: <strong>{resumenArea.mejor.nombre}</strong> ({SEMAFORO_LABEL[resumenArea.mejor.semaforo]})
                   </p>
                 )}
               </div>
@@ -234,9 +235,7 @@ export default function AreaPage() {
                       <p className="fk-kpi-label">{ind.nombre}</p>
                       <div className="fk-kpi-row-valor-linea">
                         <span className="fk-kpi-valor">{formatoIndicador(ultimo?.real ?? null, ind.unidad)}</span>
-                        <span className={`fk-semaforo fk-semaforo-${semaforo}`}>
-                          {pct !== null ? `${Math.round(pct)}% avance` : SEMAFORO_LABEL[semaforo]}
-                        </span>
+                        <span className={`fk-semaforo fk-semaforo-${semaforo}`}>{SEMAFORO_LABEL[semaforo]}</span>
                       </div>
                       <p className="fk-kpi-meta">Meta: {formatoIndicador(ultimo?.meta ?? ind.metaDefecto ?? null, ind.unidad)}</p>
                       {variacion && (
