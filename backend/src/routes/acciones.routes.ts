@@ -11,8 +11,21 @@ const router = Router();
 
 function selectAccion() {
   return {
-    include: { comentarios: { orderBy: { fecha: "desc" as const } } },
+    include: {
+      comentarios: { orderBy: { fecha: "desc" as const } },
+      subtareas: { orderBy: { createdAt: "asc" as const } },
+    },
   };
+}
+
+// Con subtareas, el % avance de la acción deja de ser manual: se deriva de cuántas están
+// completadas. Sin subtareas, no se toca (sigue siendo el valor que el usuario escribió).
+async function recalcularPctAvance(actionId: number) {
+  const subtareas = await prisma.actionSubtask.findMany({ where: { actionId } });
+  if (subtareas.length === 0) return;
+  const completadas = subtareas.filter((s) => s.completada).length;
+  const pctAvance = Math.round((completadas / subtareas.length) * 100);
+  await prisma.action.update({ where: { id: actionId }, data: { pctAvance } });
 }
 
 // "Vencida" no se guarda en BD (ver Action.estado en schema.prisma): se calcula acá a
@@ -145,6 +158,110 @@ router.post("/:id/comentarios", async (req, res, next) => {
     });
 
     res.status(201).json(nuevo);
+  } catch (err) {
+    next(err);
+  }
+});
+
+const crearSubtareaSchema = z.object({
+  titulo: z.string().min(1),
+  fecha: z.coerce.date().nullable().optional(),
+});
+
+router.post("/:id/subtareas", async (req, res, next) => {
+  try {
+    const actionId = Number(req.params.id);
+    const accion = await prisma.action.findUnique({ where: { id: actionId } });
+    if (!accion) return res.status(404).json({ error: "Acción no encontrada." });
+    if (!puedeEditarArea(req.usuario!, accion.area as Area)) {
+      return res.status(403).json({ error: "No tiene permisos para editar acciones de esta área." });
+    }
+
+    const { titulo, fecha } = crearSubtareaSchema.parse(req.body);
+    await prisma.actionSubtask.create({ data: { actionId, titulo, fecha: fecha ?? null } });
+    await recalcularPctAvance(actionId);
+
+    await registrarAuditoria({
+      actorUserId: req.usuario!.id,
+      actorNombre: req.usuario!.nombre,
+      accion: "CREAR_SUBTAREA",
+      entidad: "Action",
+      entidadId: actionId,
+      valorNuevo: { titulo, fecha },
+    });
+
+    const actualizada = await prisma.action.findUnique({ where: { id: actionId }, ...selectAccion() });
+    res.status(201).json(conVencida(actualizada!));
+  } catch (err) {
+    next(err);
+  }
+});
+
+const actualizarSubtareaSchema = z.object({
+  titulo: z.string().min(1).optional(),
+  completada: z.boolean().optional(),
+  fecha: z.coerce.date().nullable().optional(),
+});
+
+router.put("/:id/subtareas/:subtareaId", async (req, res, next) => {
+  try {
+    const actionId = Number(req.params.id);
+    const subtareaId = Number(req.params.subtareaId);
+    const accion = await prisma.action.findUnique({ where: { id: actionId } });
+    if (!accion) return res.status(404).json({ error: "Acción no encontrada." });
+    if (!puedeEditarArea(req.usuario!, accion.area as Area)) {
+      return res.status(403).json({ error: "No tiene permisos para editar acciones de esta área." });
+    }
+    const subtarea = await prisma.actionSubtask.findUnique({ where: { id: subtareaId } });
+    if (!subtarea || subtarea.actionId !== actionId) return res.status(404).json({ error: "Subtarea no encontrada." });
+
+    const datos = actualizarSubtareaSchema.parse(req.body);
+    await prisma.actionSubtask.update({ where: { id: subtareaId }, data: datos });
+    await recalcularPctAvance(actionId);
+
+    await registrarAuditoria({
+      actorUserId: req.usuario!.id,
+      actorNombre: req.usuario!.nombre,
+      accion: "ACTUALIZAR_SUBTAREA",
+      entidad: "Action",
+      entidadId: actionId,
+      valorAnterior: { titulo: subtarea.titulo, completada: subtarea.completada, fecha: subtarea.fecha },
+      valorNuevo: datos,
+    });
+
+    const actualizada = await prisma.action.findUnique({ where: { id: actionId }, ...selectAccion() });
+    res.json(conVencida(actualizada!));
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.delete("/:id/subtareas/:subtareaId", async (req, res, next) => {
+  try {
+    const actionId = Number(req.params.id);
+    const subtareaId = Number(req.params.subtareaId);
+    const accion = await prisma.action.findUnique({ where: { id: actionId } });
+    if (!accion) return res.status(404).json({ error: "Acción no encontrada." });
+    if (!puedeEditarArea(req.usuario!, accion.area as Area)) {
+      return res.status(403).json({ error: "No tiene permisos para editar acciones de esta área." });
+    }
+    const subtarea = await prisma.actionSubtask.findUnique({ where: { id: subtareaId } });
+    if (!subtarea || subtarea.actionId !== actionId) return res.status(404).json({ error: "Subtarea no encontrada." });
+
+    await prisma.actionSubtask.delete({ where: { id: subtareaId } });
+    await recalcularPctAvance(actionId);
+
+    await registrarAuditoria({
+      actorUserId: req.usuario!.id,
+      actorNombre: req.usuario!.nombre,
+      accion: "ELIMINAR_SUBTAREA",
+      entidad: "Action",
+      entidadId: actionId,
+      valorAnterior: { titulo: subtarea.titulo },
+    });
+
+    const actualizada = await prisma.action.findUnique({ where: { id: actionId }, ...selectAccion() });
+    res.json(conVencida(actualizada!));
   } catch (err) {
     next(err);
   }

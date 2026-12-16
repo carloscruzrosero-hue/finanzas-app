@@ -45,6 +45,9 @@ export default function CatalogoIndicadores() {
   const [metaAnualDeId, setMetaAnualDeId] = useState<number | null>(null);
   const [metaAnualForm, setMetaAnualForm] = useState({ anio: String(new Date().getFullYear()), meta: "" });
   const [guardandoMetaAnual, setGuardandoMetaAnual] = useState(false);
+  const [mostrarInactivos, setMostrarInactivos] = useState(false);
+
+  const indicadoresVisibles = mostrarInactivos ? indicadores : indicadores.filter((ind) => ind.activo);
 
   function cargar() {
     api
@@ -106,10 +109,6 @@ export default function CatalogoIndicadores() {
   }
 
   function verHistorial(ind: Indicator) {
-    if (historialDeId === ind.id) {
-      setHistorialDeId(null);
-      return;
-    }
     setError("");
     api
       .get<RegistroAuditoria[]>("/usuarios/auditoria", { params: { entidad: "Indicator", entidadId: ind.id } })
@@ -176,8 +175,21 @@ export default function CatalogoIndicadores() {
         {error && <Alerta tipo="error" mensaje={error} onClose={() => setError("")} />}
         {exito && <Alerta tipo="success" mensaje={exito} onClose={() => setExito("")} />}
 
+        <label className="fk-filtro-inactivos">
+          <input type="checkbox" checked={mostrarInactivos} onChange={(e) => setMostrarInactivos(e.target.checked)} />
+          Mostrar también los indicadores inactivos
+        </label>
+
         {mostrarForm && (
-          <form onSubmit={guardar} className="card" style={{ marginBottom: 20 }}>
+          <div className="modal-overlay" onMouseDown={(e) => e.target === e.currentTarget && cancelar()}>
+            <div className="fk-modal">
+              <div className="fk-modal-header">
+                <h3>{editandoId ? "Editar indicador" : "Nuevo indicador"}</h3>
+                <button type="button" className="fk-modal-cerrar" onClick={cancelar}>
+                  ×
+                </button>
+              </div>
+              <form onSubmit={guardar} className="fk-modal-body">
             <div className="form-grid">
               <div className="field">
                 <label>Nombre</label>
@@ -235,7 +247,9 @@ export default function CatalogoIndicadores() {
                 {editandoId ? "Guardar cambios" : "Crear indicador"}
               </button>
             </div>
-          </form>
+              </form>
+            </div>
+          </div>
         )}
 
         <div className="card" style={{ padding: 0 }}>
@@ -253,14 +267,14 @@ export default function CatalogoIndicadores() {
               </tr>
             </thead>
             <tbody>
-              {indicadores.length === 0 && (
+              {indicadoresVisibles.length === 0 && (
                 <tr>
                   <td colSpan={8} className="text-muted" style={{ textAlign: "center", padding: 24 }}>
-                    No hay indicadores en el catálogo todavía.
+                    {indicadores.length === 0 ? "No hay indicadores en el catálogo todavía." : "No hay indicadores activos con este filtro."}
                   </td>
                 </tr>
               )}
-              {indicadores.map((ind) => (
+              {indicadoresVisibles.map((ind) => (
                 <tr key={ind.id}>
                   <td>{AREAS_LABEL[ind.area]}</td>
                   <td>{ind.nombre}</td>
@@ -284,7 +298,7 @@ export default function CatalogoIndicadores() {
                       {metaAnualDeId === ind.id ? "Cancelar" : "Meta anual"}
                     </button>
                     <button className="btn btn-secondary" onClick={() => verHistorial(ind)}>
-                      {historialDeId === ind.id ? "Ocultar historial" : "Ver historial"}
+                      Ver historial
                     </button>
                   </td>
                 </tr>
@@ -334,29 +348,37 @@ export default function CatalogoIndicadores() {
                       </td>
                     </tr>
                   ))}
-              {historialDeId !== null &&
-                indicadores
-                  .filter((ind) => ind.id === historialDeId)
-                  .map((ind) => (
-                    <tr key={`historial-${ind.id}`}>
-                      <td colSpan={8} style={{ background: "#f8fafc" }}>
-                        <p style={{ fontWeight: 600, fontSize: "0.85rem", margin: "8px 0" }}>Historial de cambios — {ind.nombre}</p>
-                        {historial.length === 0 ? (
-                          <p className="text-muted" style={{ fontSize: "0.85rem" }}>Sin cambios registrados todavía.</p>
-                        ) : (
-                          historial.map((r) => (
-                            <p key={r.id} style={{ fontSize: "0.82rem", margin: "4px 0" }}>
-                              <strong>{formatoFecha(r.fecha)}</strong> · {r.actorNombre} · {r.accion}
-                              {r.valorNuevo && <span className="text-muted"> — {JSON.stringify(r.valorNuevo)}</span>}
-                            </p>
-                          ))
-                        )}
-                      </td>
-                    </tr>
-                  ))}
             </tbody>
           </table>
         </div>
+
+        {historialDeId !== null &&
+          indicadores
+            .filter((ind) => ind.id === historialDeId)
+            .map((ind) => (
+              <div key={`historial-${ind.id}`} className="modal-overlay" onMouseDown={(e) => e.target === e.currentTarget && setHistorialDeId(null)}>
+                <div className="fk-modal">
+                  <div className="fk-modal-header">
+                    <h3>Historial de cambios — {ind.nombre}</h3>
+                    <button type="button" className="fk-modal-cerrar" onClick={() => setHistorialDeId(null)}>
+                      ×
+                    </button>
+                  </div>
+                  <div className="fk-modal-body">
+                    {historial.length === 0 ? (
+                      <p className="text-muted" style={{ fontSize: "0.85rem" }}>Sin cambios registrados todavía.</p>
+                    ) : (
+                      historial.map((r) => (
+                        <p key={r.id} style={{ fontSize: "0.82rem", margin: "4px 0" }}>
+                          <strong>{formatoFecha(r.fecha)}</strong> · {r.actorNombre} · {r.accion}
+                          {r.valorNuevo && <span className="text-muted"> — {JSON.stringify(r.valorNuevo)}</span>}
+                        </p>
+                      ))
+                    )}
+                  </div>
+                </div>
+              </div>
+            ))}
     </div>
   );
 }

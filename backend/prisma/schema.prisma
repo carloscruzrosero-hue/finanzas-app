@@ -320,10 +320,29 @@ model Action {
   updatedAt        DateTime  @updatedAt
 
   comentarios ActionComment[]
+  subtareas   ActionSubtask[]
 
   @@index([area])
   @@index([indicatorId])
   @@map("actions")
+}
+
+// Subtareas (checklist) de una acción — documentan el avance en puntos concretos en vez
+// de un solo % manual. fecha es opcional porque no toda subtarea amerita una fecha propia.
+// Cuando una acción tiene subtareas, su pctAvance se recalcula automáticamente a partir de
+// cuántas están completadas (ver acciones.routes.ts); sin subtareas, sigue siendo manual.
+model ActionSubtask {
+  id         Int       @id @default(autoincrement())
+  actionId   Int
+  action     Action    @relation(fields: [actionId], references: [id], onDelete: Cascade)
+  titulo     String
+  completada Boolean   @default(false)
+  fecha      DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@index([actionId])
+  @@map("action_subtasks")
 }
 
 // Comentarios con fecha de una acción (ver sección 7: "comentarios con fecha").

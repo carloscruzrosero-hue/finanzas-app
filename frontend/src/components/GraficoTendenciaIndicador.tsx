@@ -35,12 +35,11 @@ export function GraficoTendenciaIndicador({ valores, unidad, direccion, metaDefe
   const n = valores.length;
   const ANCHO = 100;
   const anchoPaso = ANCHO / n;
-  const anchoBarra = Math.min(anchoPaso * 0.56, 6);
   const xCentro = (i: number) => anchoPaso * i + anchoPaso / 2;
 
   const mostrarEtiquetas = conDatos.length <= MAX_BARRAS_CON_ETIQUETA;
 
-  // --- Panel de barras (Real por mes, color = semáforo; Meta = línea punteada) ---
+  // --- Panel de línea (Real por mes, punto coloreado por semáforo; Meta = línea punteada) ---
   const ALTO_BARRAS = 56;
   const MARGEN_INF = 10;
   const MARGEN_SUP = mostrarEtiquetas ? 12 : 6;
@@ -60,6 +59,11 @@ export function GraficoTendenciaIndicador({ valores, unidad, direccion, metaDefe
 
   const puntosMeta = valores
     .map((v, i) => (v.meta !== null ? `${xCentro(i)},${escalaY(v.meta)}` : null))
+    .filter((p): p is string => p !== null)
+    .join(" ");
+
+  const puntosReal = valores
+    .map((v, i) => (v.real !== null ? `${xCentro(i)},${escalaY(v.real)}` : null))
     .filter((p): p is string => p !== null)
     .join(" ");
 
@@ -146,22 +150,15 @@ export function GraficoTendenciaIndicador({ valores, unidad, direccion, metaDefe
           aria-label="Real mensual por estado de cumplimiento, con meta de referencia"
         >
           <line x1={0} y1={baseY} x2={ANCHO} y2={baseY} stroke="#e2e8f0" strokeWidth={0.3} />
+          <polyline points={puntosMeta} fill="none" stroke="#174b82" strokeWidth={0.6} strokeDasharray="2,1.4" />
+          <polyline points={puntosReal} fill="none" stroke="#94a3b8" strokeWidth={0.6} />
           {valores.map((v, i) =>
             v.real !== null ? (
-              <rect
-                key={`bar-${i}`}
-                x={xCentro(i) - anchoBarra / 2}
-                y={Math.min(escalaY(v.real), baseY)}
-                width={anchoBarra}
-                height={Math.max(0.5, baseY - escalaY(v.real))}
-                rx={0.6}
-                fill={COLOR_SEMAFORO[semaforoDe(v)]}
-              >
+              <circle key={`punto-${i}`} cx={xCentro(i)} cy={escalaY(v.real)} r={1.6} fill={COLOR_SEMAFORO[semaforoDe(v)]} stroke="#fff" strokeWidth={0.4}>
                 <title>{`${nombreMesCorto(v.mes)} ${v.anio} — Real: ${formatoIndicador(v.real, unidad)}`}</title>
-              </rect>
+              </circle>
             ) : null
           )}
-          <polyline points={puntosMeta} fill="none" stroke="#174b82" strokeWidth={0.6} strokeDasharray="2,1.4" />
         </svg>
         {mostrarEtiquetas && (
           <div className="fk-grafico-barras-etiquetas">

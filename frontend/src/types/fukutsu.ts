@@ -86,6 +86,16 @@ export interface ActionComment {
   fecha: string;
 }
 
+export interface ActionSubtask {
+  id: number;
+  actionId: number;
+  titulo: string;
+  completada: boolean;
+  fecha: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface Action {
   id: number;
   titulo: string;
@@ -100,6 +110,7 @@ export interface Action {
   createdAt: string;
   updatedAt: string;
   comentarios: ActionComment[];
+  subtareas: ActionSubtask[];
   vencida: boolean;
 }
 
