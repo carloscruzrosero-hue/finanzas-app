@@ -13,7 +13,7 @@ const DIRECCIONES: { value: DireccionIndicador; label: string }[] = [
 
 interface FormularioIndicador {
   nombre: string;
-  area: string;
+  areas: string[];
   unidad: string;
   direccion: DireccionIndicador;
   metaDefecto: string;
@@ -24,7 +24,7 @@ interface FormularioIndicador {
 
 const FORM_VACIO: FormularioIndicador = {
   nombre: "",
-  area: AREAS[0],
+  areas: [AREAS[0]],
   unidad: "%",
   direccion: "MAS_ALTO_MEJOR",
   metaDefecto: "",
@@ -58,11 +58,18 @@ export default function CatalogoIndicadores() {
 
   useEffect(cargar, []);
 
+  function alternarArea(area: string) {
+    setForm((f) => ({
+      ...f,
+      areas: f.areas.includes(area) ? f.areas.filter((a) => a !== area) : [...f.areas, area],
+    }));
+  }
+
   function editar(ind: Indicator) {
     setEditandoId(ind.id);
     setForm({
       nombre: ind.nombre,
-      area: ind.area,
+      areas: ind.areas,
       unidad: ind.unidad,
       direccion: ind.direccion,
       metaDefecto: ind.metaDefecto === null ? "" : String(ind.metaDefecto),
@@ -83,9 +90,13 @@ export default function CatalogoIndicadores() {
     e.preventDefault();
     setError("");
     setExito("");
+    if (form.areas.length === 0) {
+      setError("Selecciona al menos un área.");
+      return;
+    }
     const payload = {
       nombre: form.nombre,
-      area: form.area,
+      areas: form.areas,
       unidad: form.unidad,
       direccion: form.direccion,
       metaDefecto: form.metaDefecto === "" ? undefined : Number(form.metaDefecto),
@@ -195,15 +206,20 @@ export default function CatalogoIndicadores() {
                 <label>Nombre</label>
                 <input required value={form.nombre} onChange={(e) => setForm({ ...form, nombre: e.target.value })} />
               </div>
-              <div className="field">
-                <label>Área</label>
-                <select value={form.area} onChange={(e) => setForm({ ...form, area: e.target.value })}>
+              <div className="field" style={{ gridColumn: "1 / -1" }}>
+                <label>Áreas</label>
+                <p className="text-muted" style={{ fontSize: "0.8rem", margin: "0 0 6px" }}>
+                  Un indicador compartido entre varias áreas (p. ej. "Costo de póliza") se actualiza desde cualquiera de
+                  ellas y se ve en todas.
+                </p>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
                   {AREAS.map((a) => (
-                    <option key={a} value={a}>
+                    <label key={a} style={{ display: "flex", alignItems: "center", gap: 4, fontWeight: 400 }}>
+                      <input type="checkbox" checked={form.areas.includes(a)} onChange={() => alternarArea(a)} />
                       {AREAS_LABEL[a]}
-                    </option>
+                    </label>
                   ))}
-                </select>
+                </div>
               </div>
               <div className="field">
                 <label>Unidad</label>
@@ -276,7 +292,7 @@ export default function CatalogoIndicadores() {
               )}
               {indicadoresVisibles.map((ind) => (
                 <tr key={ind.id}>
-                  <td>{AREAS_LABEL[ind.area]}</td>
+                  <td>{ind.areas.map((a) => AREAS_LABEL[a]).join(", ")}</td>
                   <td>{ind.nombre}</td>
                   <td>{ind.unidad}</td>
                   <td>{ind.direccion === "MAS_ALTO_MEJOR" ? "↑ Más alto mejor" : "↓ Más bajo mejor"}</td>

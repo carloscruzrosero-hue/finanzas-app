@@ -43,7 +43,7 @@ export type DireccionIndicador = "MAS_ALTO_MEJOR" | "MAS_BAJO_MEJOR";
 export interface Indicator {
   id: number;
   nombre: string;
-  area: Area;
+  areas: Area[];
   unidad: string;
   direccion: DireccionIndicador;
   metaDefecto: number | null;

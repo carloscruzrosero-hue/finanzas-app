@@ -15,8 +15,8 @@ router.get("/", async (req, res, next) => {
     const area = typeof req.query.area === "string" ? req.query.area : undefined;
     const incluirInactivos = req.query.incluirInactivos === "true";
     const indicadores = await prisma.indicator.findMany({
-      where: { ...(area ? { area } : {}), ...(incluirInactivos ? {} : { activo: true }) },
-      orderBy: [{ area: "asc" }, { orden: "asc" }, { nombre: "asc" }],
+      where: { ...(area ? { areas: { has: area } } : {}), ...(incluirInactivos ? {} : { activo: true }) },
+      orderBy: [{ orden: "asc" }, { nombre: "asc" }],
     });
     res.json(indicadores);
   } catch (err) {
@@ -42,8 +42,8 @@ router.get("/valores", async (req, res, next) => {
     }
 
     const indicadores = await prisma.indicator.findMany({
-      where: { ...(area ? { area } : {}), activo: true },
-      orderBy: [{ area: "asc" }, { orden: "asc" }, { nombre: "asc" }],
+      where: { ...(area ? { areas: { has: area } } : {}), activo: true },
+      orderBy: [{ orden: "asc" }, { nombre: "asc" }],
     });
 
     const valores = await prisma.indicatorValue.findMany({
@@ -74,7 +74,8 @@ router.put("/valores", async (req, res, next) => {
     const indicador = await prisma.indicator.findUnique({ where: { id: datos.indicatorId } });
     if (!indicador) return res.status(404).json({ error: "Indicador no encontrado." });
 
-    if (!puedeEditarArea(req.usuario!, indicador.area as Area)) {
+    // Un indicador compartido entre varias áreas se puede actualizar desde cualquiera de ellas.
+    if (!indicador.areas.some((a) => puedeEditarArea(req.usuario!, a as Area))) {
       return res.status(403).json({ error: "No tiene permisos para editar esta área." });
     }
 
@@ -117,7 +118,7 @@ router.put("/valores", async (req, res, next) => {
 
 const crearIndicadorSchema = z.object({
   nombre: z.string().min(1),
-  area: z.enum(AREAS),
+  areas: z.array(z.enum(AREAS)).min(1),
   unidad: z.string().min(1),
   direccion: z.enum(DIRECCIONES_INDICADOR).default("MAS_ALTO_MEJOR"),
   metaDefecto: z.number().optional(),
@@ -150,7 +151,7 @@ router.post("/", requireRole("SUPERADMIN", "ADMIN"), async (req, res, next) => {
 
 const actualizarIndicadorSchema = z.object({
   nombre: z.string().min(1).optional(),
-  area: z.enum(AREAS).optional(),
+  areas: z.array(z.enum(AREAS)).min(1).optional(),
   unidad: z.string().min(1).optional(),
   direccion: z.enum(DIRECCIONES_INDICADOR).optional(),
   metaDefecto: z.number().nullable().optional(),
@@ -196,12 +197,18 @@ const metaAnualSchema = z.object({
 
 // Muchas metas son el mismo valor los 12 meses del año (ver catálogo inicial sugerido) —
 // en vez de obligar a entrar mes por mes en "Ingreso de datos", esto escribe el mismo
-// `meta` en los 12 IndicatorValue de ese año de una sola vez, sin tocar `real`.
-router.put("/:id/meta-anual", requireRole("SUPERADMIN", "ADMIN"), async (req, res, next) => {
+// `meta` en los 12 IndicatorValue de ese año de una sola vez, sin tocar `real`. Mismo
+// permiso que PUT /valores (admins o el EDITOR de cualquiera de las áreas del indicador),
+// porque esto se usa tanto desde Catálogo de indicadores como desde "Ingreso de datos".
+router.put("/:id/meta-anual", async (req, res, next) => {
   try {
     const id = Number(req.params.id);
     const indicador = await prisma.indicator.findUnique({ where: { id } });
     if (!indicador) return res.status(404).json({ error: "Indicador no encontrado." });
+
+    if (!indicador.areas.some((a) => puedeEditarArea(req.usuario!, a as Area))) {
+      return res.status(403).json({ error: "No tiene permisos para editar esta área." });
+    }
 
     const { anio, meta } = metaAnualSchema.parse(req.body);
 

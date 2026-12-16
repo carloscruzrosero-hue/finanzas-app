@@ -38,7 +38,7 @@ export default function DashboardGeneral() {
   }, []);
 
   function resumenArea(area: Area) {
-    const indicadoresArea = indicadores.filter((i) => i.area === area);
+    const indicadoresArea = indicadores.filter((i) => i.areas.includes(area));
     let semaforoArea: Semaforo = "gris";
     const kpisDestacados = indicadoresArea.slice(0, 3).map((ind) => {
       const ultimo = ultimoValorConDatos(valores, ind.id);

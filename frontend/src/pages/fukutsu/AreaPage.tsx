@@ -47,6 +47,7 @@ export default function AreaPage() {
   const [mesIngreso, setMesIngreso] = useState(HOY.getMonth() + 1);
   const [borrador, setBorrador] = useState<Record<number, { real: string; meta: string }>>({});
   const [guardandoId, setGuardandoId] = useState<number | null>(null);
+  const [aplicandoMetaAnioId, setAplicandoMetaAnioId] = useState<number | null>(null);
 
   function cargar() {
     api
@@ -181,9 +182,11 @@ export default function AreaPage() {
     return partes;
   }
 
+  // +1 para poder cargar/ver metas del año siguiente antes de que empiece (p. ej. definir
+  // las metas 2027 desde diciembre 2026, que es cuando se arma el presupuesto del año).
   const anios = useMemo(() => {
     const lista = [];
-    for (let a = ANIO_INICIO; a <= HOY.getFullYear(); a++) lista.push(a);
+    for (let a = ANIO_INICIO; a <= HOY.getFullYear() + 1; a++) lista.push(a);
     return lista;
   }, []);
 
@@ -226,6 +229,34 @@ export default function AreaPage() {
       setError(mensajeError(err));
     } finally {
       setGuardandoId(null);
+    }
+  }
+
+  // Aplica el valor de Meta actualmente escrito en la fila a los 12 meses del año
+  // seleccionado — evita entrar mes a mes cuando la meta es la misma todo el año
+  // (p. ej. definir de una vez las metas 2027 de un indicador).
+  async function aplicarMetaAlAnio(ind: Indicator) {
+    const meta = campoEditado(ind.id, "meta");
+    if (meta === "") {
+      setError("Escribe primero el valor de Meta para aplicarlo a los 12 meses.");
+      return;
+    }
+    setError("");
+    setExito("");
+    setAplicandoMetaAnioId(ind.id);
+    try {
+      await api.put(`/indicadores/${ind.id}/meta-anual`, { anio: anioIngreso, meta: Number(meta) });
+      setExito(`Meta aplicada a los 12 meses de ${anioIngreso} en "${ind.nombre}".`);
+      setBorrador((b) => {
+        const copia = { ...b };
+        delete copia[ind.id];
+        return copia;
+      });
+      cargar();
+    } catch (err) {
+      setError(mensajeError(err));
+    } finally {
+      setAplicandoMetaAnioId(null);
     }
   }
 
@@ -401,11 +432,21 @@ export default function AreaPage() {
                         onChange={(e) => editar(ind.id, "meta", e.target.value)}
                       />
                     </td>
-                    <td>
+                    <td className="gap-sm">
                       {puedeEditar && (
-                        <button className="btn btn-secondary" disabled={guardandoId === ind.id} onClick={() => guardar(ind.id)}>
-                          {guardandoId === ind.id ? "Guardando..." : "Guardar"}
-                        </button>
+                        <>
+                          <button className="btn btn-secondary" disabled={guardandoId === ind.id} onClick={() => guardar(ind.id)}>
+                            {guardandoId === ind.id ? "Guardando..." : "Guardar"}
+                          </button>
+                          <button
+                            className="btn btn-secondary"
+                            title={`Aplica la Meta escrita arriba a los 12 meses de ${anioIngreso}`}
+                            disabled={aplicandoMetaAnioId === ind.id}
+                            onClick={() => aplicarMetaAlAnio(ind)}
+                          >
+                            {aplicandoMetaAnioId === ind.id ? "Aplicando..." : `Meta todo ${anioIngreso}`}
+                          </button>
+                        </>
                       )}
                     </td>
                   </tr>

@@ -260,10 +260,15 @@ model UserAreaRole {
 // MAS_BAJO_MEJOR, se invierte (meta/real) para que superar la meta hacia abajo siga dando
 // un % >= 100. umbralVerde/umbralAmarillo son el semáforo de ese % de avance, configurables
 // por indicador porque no todos los indicadores toleran la misma holgura.
+// areas es un arreglo (mismo patrón que Project.areas) porque algunos indicadores — p.ej.
+// "Costo de póliza (BI)" — son una sola métrica compartida entre varias áreas, no una por
+// área: se actualiza desde cualquiera de sus áreas y se ve en todas (IndicatorValue ya está
+// ligado solo a indicatorId, no a un área, así que el valor compartido no requiere cambios
+// ahí). Un indicador con una sola área en el arreglo se comporta igual que antes.
 model Indicator {
   id             Int      @id @default(autoincrement())
   nombre         String
-  area           String // ver AREAS en utils/constants.ts
+  areas          String[] // ver AREAS en utils/constants.ts
   unidad         String // texto libre: "%", "USD", "#", "horas", "días"...
   direccion      String   @default("MAS_ALTO_MEJOR") // MAS_ALTO_MEJOR | MAS_BAJO_MEJOR
   metaDefecto    Float?
@@ -277,7 +282,6 @@ model Indicator {
   valores  IndicatorValue[]
   acciones Action[]
 
-  @@index([area])
   @@map("indicators")
 }
 
