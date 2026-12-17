@@ -317,9 +317,10 @@ model Action {
   indicator        Indicator? @relation(fields: [indicatorId], references: [id], onDelete: SetNull)
   responsable      String
   fechaCreacion    DateTime  @default(now())
-  fechaCompromiso  DateTime
+  fechaCompromiso  DateTime?
   estado           String    @default("ABIERTA") // ABIERTA | EN_CURSO | BLOQUEADA | CERRADA
   pctAvance        Int       @default(0)
+  dependencias     String? // texto libre: otra área/persona de quien depende esta acción
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt
 

@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
-import { useParams } from "react-router-dom";
+import { useParams, useSearchParams } from "react-router-dom";
 import { api, mensajeError } from "../../services/api";
 import { Alerta } from "../../components/Alerta";
 import { GraficoTendenciaIndicador } from "../../components/GraficoTendenciaIndicador";
 import { AccionesPendientesPanel } from "../../components/AccionesPendientesPanel";
 import { usuarioActual } from "../../components/RutaProtegida";
+import { iconoParaIndicador } from "../../utils/iconosFukutsu";
 import { AREAS_LABEL, ESTADOS_ACCION_ABIERTOS } from "../../types/fukutsu";
 import type { Action, Area, Indicator, IndicatorValue } from "../../types/fukutsu";
 import { nombreMes } from "../../utils/formato";
@@ -26,6 +27,12 @@ import type { Semaforo, Variacion } from "../../utils/indicadores";
 
 const HOY = new Date();
 const ANIO_INICIO = 2025;
+const TABS = ["tablero", "ingreso", "acciones"] as const;
+type Tab = (typeof TABS)[number];
+
+function tabInicial(valor: string | null): Tab {
+  return (TABS as readonly string[]).includes(valor ?? "") ? (valor as Tab) : "tablero";
+}
 
 function mesAnterior(anio: number, mes: number): { anio: number; mes: number } {
   return mes === 1 ? { anio: anio - 1, mes: 12 } : { anio, mes: mes - 1 };
@@ -36,8 +43,9 @@ export default function AreaPage() {
   const areaValida = area as Area;
   const usuario = usuarioActual();
   const puedeEditar = !!usuario && (usuario.rol === "SUPERADMIN" || usuario.rol === "ADMIN" || (usuario.rol === "EDITOR" && usuario.areas.includes(areaValida)));
+  const [searchParams] = useSearchParams();
 
-  const [tab, setTab] = useState<"tablero" | "ingreso" | "acciones">("tablero");
+  const [tab, setTab] = useState<Tab>(() => tabInicial(searchParams.get("tab")));
   const [indicadores, setIndicadores] = useState<Indicator[]>([]);
   const [valores, setValores] = useState<IndicatorValue[]>([]);
   const [acciones, setAcciones] = useState<Action[]>([]);
@@ -334,10 +342,14 @@ export default function AreaPage() {
                 const ytd = calcularPromedioYTD(valores, ind.id, anioYTD);
                 const serieCompleta = serieMensualCompleta(valores, ind.id, ANIO_INICIO, 1, HOY.getFullYear(), HOY.getMonth() + 1);
 
+                const IconoIndicador = iconoParaIndicador(ind.nombre, ind.unidad);
+
                 return (
                   <div className="fk-kpi-row" key={ind.id}>
                     <div className="fk-kpi-row-info">
-                      <p className="fk-kpi-label">{ind.nombre}</p>
+                      <p className="fk-kpi-label">
+                        <IconoIndicador size={18} /> {ind.nombre}
+                      </p>
                       <div className="fk-kpi-row-valor-linea">
                         <span className="fk-kpi-valor">{formatoIndicador(ultimo?.real ?? null, ind.unidad)}</span>
                         <span className={`fk-semaforo fk-semaforo-${semaforo}`}>{SEMAFORO_LABEL[semaforo]}</span>
@@ -361,6 +373,7 @@ export default function AreaPage() {
                         metaDefecto={ind.metaDefecto}
                         umbralVerde={ind.umbralVerde}
                         umbralAmarillo={ind.umbralAmarillo}
+                        areas={ind.areas}
                       />
                     </div>
                   </div>

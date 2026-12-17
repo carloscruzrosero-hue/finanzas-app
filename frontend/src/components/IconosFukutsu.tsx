@@ -1,0 +1,127 @@
+// Iconografía corporativa (ver FukutsuZ_Manual_Corporativo.pdf, pág. 8): lineales,
+// geométricos, retícula 24x24, trazo 2px, extremos redondeados. `size` por defecto 20px
+// porque la mayoría de usos de este set son de navegación (ver tabla de tamaños del
+// manual: 16 tablas / 20 navegación / 24 acciones / 32 tarjetas).
+import type { SVGProps } from "react";
+
+export interface IconProps extends SVGProps<SVGSVGElement> {
+  size?: number;
+}
+
+function base(props: IconProps) {
+  const { size = 20, ...rest } = props;
+  return {
+    width: size,
+    height: size,
+    viewBox: "0 0 24 24",
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: 2,
+    strokeLinecap: "round" as const,
+    strokeLinejoin: "round" as const,
+    ...rest,
+  };
+}
+
+export function IconoDashboard(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <rect x="4" y="4" width="7" height="7" rx="1.5" />
+      <rect x="13" y="4" width="7" height="7" rx="1.5" />
+      <rect x="4" y="13" width="7" height="7" rx="1.5" />
+      <rect x="13" y="13" width="7" height="7" rx="1.5" />
+    </svg>
+  );
+}
+
+export function IconoIndicadoresKPI(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <line x1="6" y1="18" x2="6" y2="13" />
+      <line x1="12" y1="18" x2="12" y2="7" />
+      <line x1="18" y1="18" x2="18" y2="10" />
+    </svg>
+  );
+}
+
+export function IconoSLA(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M4 15a8 8 0 1 1 16 0" />
+      <line x1="12" y1="15" x2="15.5" y2="10.5" />
+      <circle cx="12" cy="15" r="1" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
+export function IconoRiesgos(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M12 4 21 19 3 19 Z" />
+      <line x1="12" y1="10" x2="12" y2="14" />
+      <circle cx="12" cy="16.6" r="0.6" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
+export function IconoPolizas(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M7 3h7l4 4v14H7Z" />
+      <path d="M14 3v4h4" />
+      <line x1="9.5" y1="12" x2="15" y2="12" />
+      <line x1="9.5" y1="15.5" x2="15" y2="15.5" />
+    </svg>
+  );
+}
+
+export function IconoCalidad(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <rect x="6" y="4" width="12" height="17" rx="1.5" />
+      <path d="M9.5 4V3h5v1" />
+      <path d="M9.5 12.5 11 14l3.5-4" />
+    </svg>
+  );
+}
+
+export function IconoProductividad(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <circle cx="9" cy="8" r="3" />
+      <path d="M3.5 19c0-3 2.5-5 5.5-5s5.5 2 5.5 5" />
+      <circle cx="17" cy="9.5" r="2.2" />
+      <path d="M15 19c.3-2.1 1.8-3.6 3.5-3.9" />
+    </svg>
+  );
+}
+
+export function IconoProcesos(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <circle cx="12" cy="5" r="2" />
+      <circle cx="6" cy="19" r="2" />
+      <circle cx="18" cy="19" r="2" />
+      <path d="M12 7v4M12 11 6 17M12 11l6 6" />
+    </svg>
+  );
+}
+
+export function IconoSiniestros(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M12 3 20 6v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6Z" />
+      <path d="M9 12l2 2 4-4.5" />
+    </svg>
+  );
+}
+
+export function IconoDependencia(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <rect x="3.5" y="8" width="7" height="8" rx="3" />
+      <rect x="13.5" y="8" width="7" height="8" rx="3" />
+      <line x1="10" y1="12" x2="14" y2="12" />
+    </svg>
+  );
+}

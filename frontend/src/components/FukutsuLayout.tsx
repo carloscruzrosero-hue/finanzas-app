@@ -1,5 +1,7 @@
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import { usuarioActual } from "./RutaProtegida";
+import { IconoDashboard } from "./IconosFukutsu";
+import { ICONO_AREA } from "../utils/iconosFukutsu";
 import { AREAS, AREAS_LABEL } from "../types/fukutsu";
 
 export function FukutsuLayout() {
@@ -21,13 +23,16 @@ export function FukutsuLayout() {
         </div>
 
         <NavLink to="/fukutsu" end className={({ isActive }) => (isActive ? "active" : "")}>
-          Dashboard general
+          <IconoDashboard size={18} /> Dashboard general
         </NavLink>
-        {AREAS.map((area) => (
-          <NavLink key={area} to={`/fukutsu/areas/${area}`} className={({ isActive }) => (isActive ? "active" : "")}>
-            {AREAS_LABEL[area]}
-          </NavLink>
-        ))}
+        {AREAS.map((area) => {
+          const IconoArea = ICONO_AREA[area];
+          return (
+            <NavLink key={area} to={`/fukutsu/areas/${area}`} className={({ isActive }) => (isActive ? "active" : "")}>
+              <IconoArea size={18} /> {AREAS_LABEL[area]}
+            </NavLink>
+          );
+        })}
         <NavLink to="/fukutsu/proyectos" className={({ isActive }) => (isActive ? "active" : "")}>
           Proyectos
         </NavLink>

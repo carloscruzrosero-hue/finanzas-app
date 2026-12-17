@@ -30,8 +30,12 @@ async function recalcularPctAvance(actionId: number) {
 
 // "Vencida" no se guarda en BD (ver Action.estado en schema.prisma): se calcula acá a
 // partir de estado abierto + fechaCompromiso pasada, para que nunca quede desactualizada.
-function conVencida<T extends { estado: string; fechaCompromiso: Date }>(accion: T): T & { vencida: boolean } {
-  const vencida = ESTADOS_ACCION_ABIERTOS.includes(accion.estado as (typeof ESTADOS_ACCION_ABIERTOS)[number]) && accion.fechaCompromiso.getTime() < Date.now();
+// Una acción sin fecha de compromiso nunca puede estar vencida.
+function conVencida<T extends { estado: string; fechaCompromiso: Date | null }>(accion: T): T & { vencida: boolean } {
+  const vencida =
+    accion.fechaCompromiso !== null &&
+    ESTADOS_ACCION_ABIERTOS.includes(accion.estado as (typeof ESTADOS_ACCION_ABIERTOS)[number]) &&
+    accion.fechaCompromiso.getTime() < Date.now();
   return { ...accion, vencida };
 }
 
@@ -64,9 +68,10 @@ const crearAccionSchema = z.object({
   area: z.enum(AREAS),
   indicatorId: z.number().int().nullable().optional(),
   responsable: z.string().min(1),
-  fechaCompromiso: z.coerce.date(),
+  fechaCompromiso: z.coerce.date().nullable().optional(),
   estado: z.enum(ESTADOS_ACCION).default("ABIERTA"),
   pctAvance: z.number().int().min(0).max(100).default(0),
+  dependencias: z.string().optional(),
 });
 
 router.post("/", async (req, res, next) => {
@@ -98,9 +103,10 @@ const actualizarAccionSchema = z.object({
   descripcion: z.string().nullable().optional(),
   indicatorId: z.number().int().nullable().optional(),
   responsable: z.string().min(1).optional(),
-  fechaCompromiso: z.coerce.date().optional(),
+  fechaCompromiso: z.coerce.date().nullable().optional(),
   estado: z.enum(ESTADOS_ACCION).optional(),
   pctAvance: z.number().int().min(0).max(100).optional(),
+  dependencias: z.string().nullable().optional(),
 });
 
 router.put("/:id", async (req, res, next) => {

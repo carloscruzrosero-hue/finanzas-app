@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api, mensajeError } from "../../services/api";
 import { Alerta } from "../../components/Alerta";
+import { IconoDependencia } from "../../components/IconosFukutsu";
+import { ICONO_AREA } from "../../utils/iconosFukutsu";
 import { AREAS, AREAS_LABEL, ESTADOS_ACCION_ABIERTOS, ESTADOS_PROYECTO_EN_RIESGO, ESTADOS_PROYECTO_LABEL } from "../../types/fukutsu";
 import type { Action, Area, Indicator, IndicatorValue, Project } from "../../types/fukutsu";
 import { calcularPctAvance, calcularSemaforo, ultimoValorConDatos } from "../../utils/indicadores";
@@ -57,6 +59,14 @@ export default function DashboardGeneral() {
 
   const proyectosEnRiesgo = proyectos.filter((p) => ESTADOS_PROYECTO_EN_RIESGO.includes(p.estado));
 
+  const totalAbiertas = acciones.filter((a) => ESTADOS_ACCION_ABIERTOS.includes(a.estado)).length;
+  const totalVencidas = acciones.filter((a) => a.vencida).length;
+
+  const dependenciasPorArea = AREAS.map((area) => ({
+    area,
+    acciones: acciones.filter((a) => a.area === area && a.dependencias && a.dependencias.trim() !== ""),
+  })).filter((g) => g.acciones.length > 0);
+
   return (
     <div>
       <h2 className="fk-titulo">Dashboard general</h2>
@@ -100,6 +110,67 @@ export default function DashboardGeneral() {
             </Link>
           );
         })}
+      </div>
+
+      <div className="fk-card">
+        <h3 className="titulo-icono" style={{ marginTop: 0 }}>
+          Acciones pendientes
+        </h3>
+        <div className="fk-contador-acciones">
+          <div className="fk-contador-item">
+            <p className="fk-contador-valor">{totalAbiertas}</p>
+            <p className="fk-contador-label">Abiertas (todas las áreas)</p>
+          </div>
+          <div className="fk-contador-item">
+            <p className={`fk-contador-valor ${totalVencidas > 0 ? "vencida" : ""}`}>{totalVencidas}</p>
+            <p className="fk-contador-label">Vencidas</p>
+          </div>
+        </div>
+        <ul className="fk-acciones-por-equipo">
+          {AREAS.map((area) => {
+            const r = resumenArea(area);
+            const IconoArea = ICONO_AREA[area];
+            return (
+              <li key={area}>
+                <Link to={`/fukutsu/areas/${area}?tab=acciones`}>
+                  <IconoArea size={16} /> {AREAS_LABEL[area]}
+                </Link>
+                <span>
+                  {r.abiertas} abiertas
+                  {r.vencidas > 0 && <span className="vencida"> · {r.vencidas} vencidas</span>}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+
+      <div className="fk-card">
+        <h3 className="titulo-icono" style={{ marginTop: 0 }}>
+          Dependencias entre equipos
+        </h3>
+        {dependenciasPorArea.length === 0 ? (
+          <p className="text-muted">No hay dependencias registradas entre equipos.</p>
+        ) : (
+          dependenciasPorArea.map(({ area, acciones: accionesArea }) => {
+            const IconoArea = ICONO_AREA[area];
+            return (
+              <div key={area} style={{ marginBottom: 14 }}>
+                <p className="fk-dependencia-grupo-titulo">
+                  <IconoArea size={16} /> {AREAS_LABEL[area]}
+                </p>
+                {accionesArea.map((a) => (
+                  <div key={a.id} className="fk-dependencia-linea" style={{ marginLeft: 22 }}>
+                    <IconoDependencia size={14} />
+                    <span>
+                      <strong>{a.titulo}</strong> ({a.responsable}) — {a.dependencias}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            );
+          })
+        )}
       </div>
 
       <div className="fk-card">

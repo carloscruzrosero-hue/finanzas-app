@@ -1,4 +1,7 @@
-import type { DireccionIndicador, IndicatorValue } from "../types/fukutsu";
+import { useId, useState } from "react";
+import type { Area, DireccionIndicador, IndicatorValue } from "../types/fukutsu";
+import { AREAS_LABEL } from "../types/fukutsu";
+import { ICONO_AREA } from "../utils/iconosFukutsu";
 import { calcularPctAvance, calcularSemaforo, formatoIndicador, nombreMesCorto } from "../utils/indicadores";
 import type { Semaforo } from "../utils/indicadores";
 
@@ -9,6 +12,7 @@ interface Props {
   metaDefecto: number | null;
   umbralVerde: number;
   umbralAmarillo: number;
+  areas: Area[];
 }
 
 // Mismos colores que el semáforo del resto de la app (.fk-semaforo-*) — el estado de
@@ -20,15 +24,16 @@ const COLOR_SEMAFORO: Record<Semaforo, string> = {
   gris: "#cbd5e1",
 };
 
-// Con series largas una etiqueta por barra se amontona e ilegible — se muestran solo
-// hasta este número de meses; con más, la tabla de abajo sigue dando el dato exacto.
-const MAX_BARRAS_CON_ETIQUETA = 14;
-
 // Formato ejecutivo: arriba la variación interanual (mismo mes, año anterior) como
-// lollipop; abajo el Real del mes como barra coloreada por estado de cumplimiento
-// (no por el valor en sí — el color es "semáforo", igual que el resto del tablero),
-// con la Meta como línea de referencia punteada.
-export function GraficoTendenciaIndicador({ valores, unidad, direccion, metaDefecto, umbralVerde, umbralAmarillo }: Props) {
+// lollipop; abajo el Real del mes como línea coloreada por estado de cumplimiento (no por
+// el valor en sí — el color es "semáforo", igual que el resto del tablero), con la Meta
+// como línea de referencia punteada. Ya no se "montan" números sobre el gráfico (ver
+// CLAUDE.md del proyecto / pedido del usuario): el dato exacto solo aparece en el tooltip
+// al pasar el mouse (y en la tabla de abajo, siempre visible).
+export function GraficoTendenciaIndicador({ valores, unidad, direccion, metaDefecto, umbralVerde, umbralAmarillo, areas }: Props) {
+  const idGradiente = useId();
+  const [hoverIdx, setHoverIdx] = useState<number | null>(null);
+
   const conDatos = valores.filter((v) => v.real !== null || v.meta !== null);
   if (conDatos.length === 0) return <p className="text-muted">Sin datos para graficar todavía.</p>;
 
@@ -37,12 +42,10 @@ export function GraficoTendenciaIndicador({ valores, unidad, direccion, metaDefe
   const anchoPaso = ANCHO / n;
   const xCentro = (i: number) => anchoPaso * i + anchoPaso / 2;
 
-  const mostrarEtiquetas = conDatos.length <= MAX_BARRAS_CON_ETIQUETA;
-
   // --- Panel de línea (Real por mes, punto coloreado por semáforo; Meta = línea punteada) ---
-  const ALTO_BARRAS = 56;
-  const MARGEN_INF = 10;
-  const MARGEN_SUP = mostrarEtiquetas ? 12 : 6;
+  const ALTO_BARRAS = 80;
+  const MARGEN_INF = 12;
+  const MARGEN_SUP = 8;
   const baseY = ALTO_BARRAS - MARGEN_INF;
   const alturaUtil = ALTO_BARRAS - MARGEN_INF - MARGEN_SUP;
 
@@ -62,10 +65,12 @@ export function GraficoTendenciaIndicador({ valores, unidad, direccion, metaDefe
     .filter((p): p is string => p !== null)
     .join(" ");
 
-  const puntosReal = valores
-    .map((v, i) => (v.real !== null ? `${xCentro(i)},${escalaY(v.real)}` : null))
-    .filter((p): p is string => p !== null)
-    .join(" ");
+  const indicesConReal = valores.map((v, i) => (v.real !== null ? i : null)).filter((i): i is number => i !== null);
+  const puntosReal = indicesConReal.map((i) => `${xCentro(i)},${escalaY(valores[i].real as number)}`).join(" ");
+  const areaRelleno =
+    indicesConReal.length > 0
+      ? `${xCentro(indicesConReal[0])},${baseY} ${puntosReal} ${xCentro(indicesConReal[indicesConReal.length - 1])},${baseY}`
+      : "";
 
   const MAX_ETIQUETAS_MES = 8;
   const pasoEtiquetaMes = Math.max(1, Math.ceil(n / MAX_ETIQUETAS_MES));
@@ -90,58 +95,70 @@ export function GraficoTendenciaIndicador({ valores, unidad, direccion, metaDefe
     })
     .filter((x): x is { i: number; pctCambio: number; mejora: boolean } => x !== null);
 
-  const ALTO_VAR = 26;
+  const ALTO_VAR = 34;
   const baseYVar = ALTO_VAR / 2;
   const maxAbsPct = Math.max(10, ...variaciones.map((v) => Math.abs(v.pctCambio)));
-  const escalaYVar = (pct: number) => baseYVar - (pct / maxAbsPct) * (baseYVar - 5);
+  const escalaYVar = (pct: number) => baseYVar - (pct / maxAbsPct) * (baseYVar - 6);
+
+  const hoverValor = hoverIdx !== null ? valores[hoverIdx] : null;
+  const hoverVariacion = hoverIdx !== null ? variaciones.find((v) => v.i === hoverIdx) ?? null : null;
 
   return (
-    <div className="fk-grafico-ejecutivo">
+    <div className="fk-grafico-ejecutivo" onMouseLeave={() => setHoverIdx(null)}>
+
       {variaciones.length > 0 && (
         <div className="fk-grafico-var">
           <p className="fk-grafico-var-titulo">Variación interanual (mismo mes, año anterior)</p>
           <div className="fk-grafico-var-cuerpo">
             <svg viewBox={`0 0 ${ANCHO} ${ALTO_VAR}`} preserveAspectRatio="none" className="fk-grafico-var-svg" role="img" aria-label="Variación interanual por mes">
               <line x1={0} y1={baseYVar} x2={ANCHO} y2={baseYVar} stroke="#e2e8f0" strokeWidth={0.4} />
+              {hoverIdx !== null && <line x1={xCentro(hoverIdx)} y1={0} x2={xCentro(hoverIdx)} y2={ALTO_VAR} stroke="#38bdf8" strokeWidth={0.4} strokeDasharray="1.5,1.5" />}
               {variaciones.map(({ i, pctCambio, mejora }) => {
                 const x = xCentro(i);
                 const y = escalaYVar(pctCambio);
                 const color = mejora ? "#16a34a" : "#dc2626";
+                const activo = hoverIdx === i;
                 return (
-                  <g key={i}>
-                    <line x1={x} y1={baseYVar} x2={x} y2={y} stroke={color} strokeWidth={0.8} />
-                    <circle cx={x} cy={y} r={1.4} fill={color}>
-                      <title>
-                        {`${nombreMesCorto(valores[i].mes)} ${valores[i].anio} — ${pctCambio >= 0 ? "+" : ""}${pctCambio.toFixed(1)}% vs mismo mes año anterior`}
-                      </title>
-                    </circle>
+                  <g key={i} onMouseEnter={() => setHoverIdx(i)} style={{ cursor: "pointer" }}>
+                    <line x1={x} y1={baseYVar} x2={x} y2={y} stroke={color} strokeWidth={activo ? 1.1 : 0.8} />
+                    <circle cx={x} cy={y} r={activo ? 2.2 : 1.6} fill={color} stroke="#fff" strokeWidth={0.4} />
+                    <circle cx={x} cy={y} r={3.2} fill="transparent" />
                   </g>
                 );
               })}
             </svg>
-            {mostrarEtiquetas && (
-              <div className="fk-grafico-var-etiquetas">
-                {variaciones.map(({ i, pctCambio, mejora }) => (
-                  <span
-                    key={i}
-                    className={mejora ? "fk-var-sube" : "fk-var-baja"}
-                    style={
-                      pctCambio >= 0
-                        ? { left: `${xCentro(i)}%`, bottom: "52%" }
-                        : { left: `${xCentro(i)}%`, top: "52%" }
-                    }
-                  >
-                    {pctCambio >= 0 ? "+" : ""}
-                    {Math.round(pctCambio)}%
-                  </span>
-                ))}
-              </div>
-            )}
           </div>
         </div>
       )}
 
       <div className="grafico-evolutivo">
+        {hoverValor && (
+          <div className="fk-grafico-tooltip" style={{ left: `${xCentro(hoverIdx!)}%` }}>
+            <p className="fk-grafico-tooltip-fecha">
+              {nombreMesCorto(hoverValor.mes)} {hoverValor.anio}
+            </p>
+            <p>
+              Real: <strong>{formatoIndicador(hoverValor.real, unidad)}</strong>
+            </p>
+            <p>Meta: {formatoIndicador(hoverValor.meta ?? metaDefecto, unidad)}</p>
+            {hoverVariacion && (
+              <p className={hoverVariacion.mejora ? "fk-var-sube" : "fk-var-baja"}>
+                {hoverVariacion.pctCambio >= 0 ? "+" : ""}
+                {hoverVariacion.pctCambio.toFixed(1)}% vs año anterior
+              </p>
+            )}
+            <div className="fk-grafico-tooltip-areas">
+              {areas.map((a) => {
+                const IconoArea = ICONO_AREA[a];
+                return (
+                  <span key={a} title={AREAS_LABEL[a]}>
+                    <IconoArea size={14} /> {AREAS_LABEL[a]}
+                  </span>
+                );
+              })}
+            </div>
+          </div>
+        )}
         <svg
           viewBox={`0 0 ${ANCHO} ${ALTO_BARRAS}`}
           preserveAspectRatio="none"
@@ -149,28 +166,33 @@ export function GraficoTendenciaIndicador({ valores, unidad, direccion, metaDefe
           role="img"
           aria-label="Real mensual por estado de cumplimiento, con meta de referencia"
         >
+          <defs>
+            <linearGradient id={idGradiente} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.28" />
+              <stop offset="100%" stopColor="#38bdf8" stopOpacity="0" />
+            </linearGradient>
+          </defs>
           <line x1={0} y1={baseY} x2={ANCHO} y2={baseY} stroke="#e2e8f0" strokeWidth={0.3} />
-          <polyline points={puntosMeta} fill="none" stroke="#174b82" strokeWidth={0.6} strokeDasharray="2,1.4" />
-          <polyline points={puntosReal} fill="none" stroke="#94a3b8" strokeWidth={0.6} />
+          {hoverIdx !== null && <line x1={xCentro(hoverIdx)} y1={0} x2={xCentro(hoverIdx)} y2={ALTO_BARRAS} stroke="#38bdf8" strokeWidth={0.4} strokeDasharray="1.5,1.5" />}
+          {areaRelleno && <polygon points={areaRelleno} fill={`url(#${idGradiente})`} stroke="none" />}
+          <polyline points={puntosMeta} fill="none" stroke="#174b82" strokeWidth={0.9} strokeDasharray="2.4,1.6" />
+          <polyline points={puntosReal} fill="none" stroke="#38bdf8" strokeWidth={1.1} />
           {valores.map((v, i) =>
             v.real !== null ? (
-              <circle key={`punto-${i}`} cx={xCentro(i)} cy={escalaY(v.real)} r={1.6} fill={COLOR_SEMAFORO[semaforoDe(v)]} stroke="#fff" strokeWidth={0.4}>
-                <title>{`${nombreMesCorto(v.mes)} ${v.anio} — Real: ${formatoIndicador(v.real, unidad)}`}</title>
-              </circle>
+              <g key={`punto-${i}`} onMouseEnter={() => setHoverIdx(i)} style={{ cursor: "pointer" }}>
+                <circle
+                  cx={xCentro(i)}
+                  cy={escalaY(v.real)}
+                  r={hoverIdx === i ? 2.6 : 1.9}
+                  fill={COLOR_SEMAFORO[semaforoDe(v)]}
+                  stroke="#fff"
+                  strokeWidth={0.5}
+                />
+                <circle cx={xCentro(i)} cy={escalaY(v.real)} r={3.6} fill="transparent" />
+              </g>
             ) : null
           )}
         </svg>
-        {mostrarEtiquetas && (
-          <div className="fk-grafico-barras-etiquetas">
-            {valores.map((v, i) =>
-              v.real !== null ? (
-                <span key={`valor-${i}`} style={{ left: `${xCentro(i)}%`, top: `${(escalaY(v.real) / ALTO_BARRAS) * 100}%` }}>
-                  {formatoIndicador(v.real, unidad)}
-                </span>
-              ) : null
-            )}
-          </div>
-        )}
         <div className="fk-grafico-ejes">
           {valores.map((v, i) =>
             mesesEtiquetados.has(i) ? (
@@ -198,7 +220,7 @@ export function GraficoTendenciaIndicador({ valores, unidad, direccion, metaDefe
       </div>
 
       {/* El SVG arriba da la forma de la tendencia; esta tabla deja el dato exacto de
-          cada mes, incluso en series largas donde las barras no llevan etiqueta. */}
+          cada mes, incluso en series largas donde ya no hay etiquetas sobre el gráfico. */}
       <div className="fk-grafico-tabla-wrap">
         <table className="fk-grafico-tabla">
           <thead>

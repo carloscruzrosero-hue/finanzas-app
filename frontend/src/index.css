@@ -1251,6 +1251,9 @@ tr:last-child td {
 }
 
 .fk-kpi-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   font-size: 0.72rem;
   font-weight: 600;
   color: #64748b;
@@ -1459,6 +1462,147 @@ tr:last-child td {
   width: auto;
 }
 
+.fk-vista-toggle {
+  display: flex;
+  border: 1px solid var(--fk-gray);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.fk-vista-toggle button {
+  border: none;
+  background: #fff;
+  padding: 8px 14px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #64748b;
+  cursor: pointer;
+}
+
+.fk-vista-toggle button.active {
+  background: var(--fk-blue);
+  color: #fff;
+}
+
+.fk-dependencia-linea {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
+  color: #475569;
+  margin: 6px 0 0;
+}
+
+.fk-dependencia-grupo-titulo {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  color: var(--fk-navy);
+  margin: 0 0 6px;
+}
+
+.fk-acciones-por-equipo {
+  list-style: none;
+  padding: 0;
+  margin: 14px 0 0;
+}
+
+.fk-acciones-por-equipo li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 0;
+  border-top: 1px solid var(--fk-gray);
+  font-size: 0.84rem;
+}
+
+.fk-acciones-por-equipo a {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--fk-blue);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.fk-acciones-por-equipo a:hover {
+  text-decoration: underline;
+}
+
+.fk-acciones-por-equipo span {
+  color: #64748b;
+}
+
+.fk-acciones-por-equipo .vencida {
+  color: var(--fk-critico);
+  font-weight: 600;
+}
+
+/* Kanban de acciones (ver AccionesPendientesPanel): drag & drop nativo HTML5, sin
+   librería nueva — cada tarjeta es `draggable`, cada columna es el drop target. */
+.fk-kanban {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(220px, 1fr));
+  gap: 14px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
+.fk-kanban-columna {
+  background: var(--fk-bg);
+  border: 1px solid var(--fk-gray);
+  border-radius: 10px;
+  padding: 10px;
+  min-height: 120px;
+  transition: background 0.15s ease;
+}
+
+.fk-kanban-columna.drag-over {
+  background: #dceefd;
+  border-color: var(--fk-cyan);
+}
+
+.fk-kanban-columna-titulo {
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  color: #64748b;
+  margin: 0 0 10px;
+}
+
+.fk-kanban-tarjeta {
+  background: #fff;
+  border: 1px solid var(--fk-gray);
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+  cursor: grab;
+  transition: box-shadow 0.15s ease, transform 0.15s ease;
+}
+
+.fk-kanban-tarjeta:hover {
+  box-shadow: 0 4px 10px rgba(12, 37, 70, 0.1);
+}
+
+.fk-kanban-tarjeta.dragging {
+  opacity: 0.4;
+  transform: scale(0.98);
+}
+
+.fk-kanban-tarjeta-titulo {
+  font-weight: 600;
+  font-size: 0.85rem;
+  margin: 0 0 4px;
+}
+
+.fk-kanban-tarjeta-meta {
+  font-size: 0.74rem;
+  color: #64748b;
+  margin: 0;
+}
+
 .fk-reporte-gerencial {
   background: #fff;
   border: 1px solid var(--fk-gray);
@@ -1539,7 +1683,7 @@ tr:last-child td {
 }
 
 .fk-kpi-row-grafico .grafico-svg {
-  height: 110px;
+  height: 160px;
 }
 
 .fk-kpi-row-grafico .grafico-evolutivo {
@@ -1819,6 +1963,7 @@ tr:last-child td {
 
 .fk-grafico-ejecutivo {
   width: 100%;
+  position: relative;
 }
 
 .fk-grafico-var {
@@ -1841,22 +1986,8 @@ tr:last-child td {
 
 .fk-grafico-var-svg {
   width: 100%;
-  height: 30px;
+  height: 40px;
   display: block;
-}
-
-.fk-grafico-var-etiquetas {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-
-.fk-grafico-var-etiquetas span {
-  position: absolute;
-  transform: translateX(-50%);
-  font-size: 0.64rem;
-  font-weight: 600;
-  white-space: nowrap;
 }
 
 .fk-var-sube {
@@ -1867,19 +1998,55 @@ tr:last-child td {
   color: #dc2626;
 }
 
-.fk-grafico-barras-etiquetas {
+/* Tooltip único del gráfico ejecutivo (ver GraficoTendenciaIndicador): reemplaza los
+   números que antes iban montados sobre las barras/lollipops — el dato exacto solo
+   aparece al pasar el mouse, siguiendo un patrón de crosshair+tooltip. */
+.fk-grafico-tooltip {
   position: absolute;
-  inset: 0;
+  top: -4px;
+  transform: translate(-50%, -100%);
+  z-index: 5;
+  background: var(--fk-navy);
+  color: #fff;
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 0.74rem;
+  line-height: 1.5;
+  white-space: nowrap;
   pointer-events: none;
+  box-shadow: 0 6px 16px rgba(12, 37, 70, 0.25);
 }
 
-.fk-grafico-barras-etiquetas span {
-  position: absolute;
-  transform: translate(-50%, calc(-100% - 2px));
-  font-size: 0.64rem;
+.fk-grafico-tooltip p {
+  margin: 0;
+}
+
+.fk-grafico-tooltip-fecha {
+  font-weight: 700;
+  color: var(--fk-cyan);
+  margin-bottom: 2px !important;
+}
+
+.fk-grafico-tooltip .fk-var-sube,
+.fk-grafico-tooltip .fk-var-baja {
   font-weight: 600;
-  color: var(--fk-navy);
-  white-space: nowrap;
+}
+
+.fk-grafico-tooltip-areas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(255, 255, 255, 0.18);
+}
+
+.fk-grafico-tooltip-areas span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.68rem;
+  color: #cbd5e1;
 }
 
 @media (max-width: 860px) {

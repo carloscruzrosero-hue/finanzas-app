@@ -104,9 +104,10 @@ export interface Action {
   indicatorId: number | null;
   responsable: string;
   fechaCreacion: string;
-  fechaCompromiso: string;
+  fechaCompromiso: string | null;
   estado: EstadoAccion;
   pctAvance: number;
+  dependencias: string | null;
   createdAt: string;
   updatedAt: string;
   comentarios: ActionComment[];

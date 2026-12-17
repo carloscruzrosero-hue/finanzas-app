@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
-import type { FormEvent } from "react";
+import type { DragEvent, FormEvent } from "react";
 import { api, mensajeError } from "../services/api";
 import { Alerta } from "./Alerta";
+import { IconoDependencia } from "./IconosFukutsu";
 import { ESTADOS_ACCION, ESTADOS_ACCION_LABEL } from "../types/fukutsu";
 import type { Action, Area, EstadoAccion, Indicator } from "../types/fukutsu";
 import { fechaInputAIso, formatoFecha, isoAFechaInput } from "../utils/formato";
@@ -14,6 +15,7 @@ interface FormularioAccion {
   fechaCompromiso: string;
   estado: EstadoAccion;
   pctAvance: string;
+  dependencias: string;
 }
 
 const FORM_VACIO: FormularioAccion = {
@@ -24,7 +26,12 @@ const FORM_VACIO: FormularioAccion = {
   fechaCompromiso: "",
   estado: "ABIERTA",
   pctAvance: "0",
+  dependencias: "",
 };
+
+function fechaOTexto(fecha: string | null): string {
+  return fecha ? formatoFecha(fecha) : "Sin fecha";
+}
 
 export function AccionesPendientesPanel({ area, indicadores, puedeEditar }: { area: Area; indicadores: Indicator[]; puedeEditar: boolean }) {
   const [acciones, setAcciones] = useState<Action[]>([]);
@@ -40,6 +47,9 @@ export function AccionesPendientesPanel({ area, indicadores, puedeEditar }: { ar
   const [creandoSubtarea, setCreandoSubtarea] = useState(false);
   const [error, setError] = useState("");
   const [exito, setExito] = useState("");
+  const [vista, setVista] = useState<"lista" | "kanban">("lista");
+  const [arrastrandoId, setArrastrandoId] = useState<number | null>(null);
+  const [columnaResaltada, setColumnaResaltada] = useState<EstadoAccion | null>(null);
 
   function cargar() {
     api
@@ -57,9 +67,10 @@ export function AccionesPendientesPanel({ area, indicadores, puedeEditar }: { ar
       descripcion: accion.descripcion ?? "",
       indicatorId: accion.indicatorId === null ? "" : String(accion.indicatorId),
       responsable: accion.responsable,
-      fechaCompromiso: isoAFechaInput(accion.fechaCompromiso),
+      fechaCompromiso: accion.fechaCompromiso ? isoAFechaInput(accion.fechaCompromiso) : "",
       estado: accion.estado,
       pctAvance: String(accion.pctAvance),
+      dependencias: accion.dependencias ?? "",
     });
     setMostrarForm(true);
   }
@@ -81,9 +92,10 @@ export function AccionesPendientesPanel({ area, indicadores, puedeEditar }: { ar
           descripcion: form.descripcion || null,
           indicatorId: form.indicatorId === "" ? null : Number(form.indicatorId),
           responsable: form.responsable,
-          fechaCompromiso: fechaInputAIso(form.fechaCompromiso),
+          fechaCompromiso: form.fechaCompromiso ? fechaInputAIso(form.fechaCompromiso) : null,
           estado: form.estado,
           pctAvance: Number(form.pctAvance),
+          dependencias: form.dependencias || null,
         });
         setExito("Acción actualizada.");
       } else {
@@ -93,9 +105,10 @@ export function AccionesPendientesPanel({ area, indicadores, puedeEditar }: { ar
           area,
           indicatorId: form.indicatorId === "" ? null : Number(form.indicatorId),
           responsable: form.responsable,
-          fechaCompromiso: fechaInputAIso(form.fechaCompromiso),
+          fechaCompromiso: form.fechaCompromiso ? fechaInputAIso(form.fechaCompromiso) : null,
           estado: form.estado,
           pctAvance: Number(form.pctAvance),
+          dependencias: form.dependencias || undefined,
         });
         setExito("Acción creada.");
       }
@@ -161,17 +174,109 @@ export function AccionesPendientesPanel({ area, indicadores, puedeEditar }: { ar
     }
   }
 
+  function iniciarArrastre(e: DragEvent<HTMLDivElement>, accionId: number) {
+    e.dataTransfer.setData("text/plain", String(accionId));
+    e.dataTransfer.effectAllowed = "move";
+    setArrastrandoId(accionId);
+  }
+
+  async function soltarEnColumna(e: DragEvent<HTMLDivElement>, estado: EstadoAccion) {
+    e.preventDefault();
+    setColumnaResaltada(null);
+    const idTexto = e.dataTransfer.getData("text/plain");
+    const accionId = Number(idTexto);
+    setArrastrandoId(null);
+    const accion = acciones.find((a) => a.id === accionId);
+    if (!accion || accion.estado === estado) return;
+    setError("");
+    try {
+      await api.put(`/acciones/${accionId}`, { estado });
+      cargar();
+    } catch (err) {
+      setError(mensajeError(err));
+    }
+  }
+
+  // Compartido entre la vista de lista (se renderiza bajo cada tarjeta) y la vista Kanban
+  // (se renderiza una sola vez, bajo el tablero, para la tarjeta clickeada).
+  function renderDetalle(accion: Action) {
+    return (
+      <div style={{ marginTop: 14, borderTop: "1px solid var(--fk-gray)", paddingTop: 12 }}>
+        <p style={{ margin: "0 0 8px", fontWeight: 600, fontSize: "0.85rem" }}>Subtareas</p>
+        {accion.subtareas.length === 0 && <p className="text-muted" style={{ fontSize: "0.85rem" }}>Todavía no hay subtareas.</p>}
+        {accion.subtareas.map((s) => (
+          <div key={s.id} className="fk-subtarea-fila">
+            <label>
+              <input type="checkbox" checked={s.completada} disabled={!puedeEditar} onChange={() => alternarSubtarea(accion.id, s.id, s.completada)} />
+              <span className={s.completada ? "fk-subtarea-completada" : undefined}>{s.titulo}</span>
+            </label>
+            {s.fecha && <span className="text-muted fk-subtarea-fecha">{formatoFecha(s.fecha)}</span>}
+            {puedeEditar && (
+              <button className="fk-subtarea-borrar" title="Eliminar subtarea" onClick={() => eliminarSubtarea(accion.id, s.id)}>
+                ×
+              </button>
+            )}
+          </div>
+        ))}
+        {puedeEditar && (
+          <div style={{ display: "flex", gap: 8, marginTop: 10, marginBottom: 18 }}>
+            <input
+              style={{ flex: 1 }}
+              placeholder="Nueva subtarea..."
+              value={nuevaSubtareaTitulo}
+              disabled={creandoSubtarea}
+              onChange={(e) => setNuevaSubtareaTitulo(e.target.value)}
+            />
+            <input type="date" value={nuevaSubtareaFecha} disabled={creandoSubtarea} onChange={(e) => setNuevaSubtareaFecha(e.target.value)} />
+            <button className="btn btn-secondary" disabled={creandoSubtarea} onClick={() => crearSubtarea(accion.id)}>
+              {creandoSubtarea ? "Agregando..." : "Agregar"}
+            </button>
+          </div>
+        )}
+
+        <p style={{ margin: "0 0 8px", fontWeight: 600, fontSize: "0.85rem", borderTop: "1px solid var(--fk-gray)", paddingTop: 12 }}>Comentarios</p>
+        {accion.comentarios.length === 0 && <p className="text-muted" style={{ fontSize: "0.85rem" }}>Todavía no hay comentarios.</p>}
+        {accion.comentarios.map((c) => (
+          <div key={c.id} style={{ marginBottom: 10 }}>
+            <p style={{ margin: 0, fontSize: "0.85rem" }}>
+              <strong>{c.autorNombre}</strong> <span className="text-muted">{formatoFecha(c.fecha)}</span>
+            </p>
+            <p style={{ margin: "2px 0 0", fontSize: "0.88rem" }}>{c.comentario}</p>
+          </div>
+        ))}
+        {puedeEditar && (
+          <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
+            <input style={{ flex: 1 }} placeholder="Escribe un comentario..." value={nuevoComentario} onChange={(e) => setNuevoComentario(e.target.value)} />
+            <button className="btn btn-secondary" onClick={() => comentar(accion.id)}>
+              Comentar
+            </button>
+          </div>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div>
       <div className="flex-between" style={{ marginBottom: 14 }}>
         <h3 className="titulo-icono" style={{ margin: 0 }}>
           Acciones pendientes
         </h3>
-        {puedeEditar && (
-          <button className="btn" style={{ background: "#174B82", color: "#fff" }} onClick={() => (mostrarForm ? cancelar() : setMostrarForm(true))}>
-            {mostrarForm ? "Cancelar" : "+ Nueva acción"}
-          </button>
-        )}
+        <div style={{ display: "flex", gap: 8 }}>
+          <div className="fk-vista-toggle">
+            <button type="button" className={vista === "lista" ? "active" : ""} onClick={() => setVista("lista")}>
+              Lista
+            </button>
+            <button type="button" className={vista === "kanban" ? "active" : ""} onClick={() => setVista("kanban")}>
+              Kanban
+            </button>
+          </div>
+          {puedeEditar && (
+            <button className="btn" style={{ background: "#174B82", color: "#fff" }} onClick={() => (mostrarForm ? cancelar() : setMostrarForm(true))}>
+              {mostrarForm ? "Cancelar" : "+ Nueva acción"}
+            </button>
+          )}
+        </div>
       </div>
 
       {error && <Alerta tipo="error" mensaje={error} onClose={() => setError("")} />}
@@ -200,8 +305,8 @@ export function AccionesPendientesPanel({ area, indicadores, puedeEditar }: { ar
               </select>
             </div>
             <div className="field">
-              <label>Fecha compromiso</label>
-              <input required type="date" value={form.fechaCompromiso} onChange={(e) => setForm({ ...form, fechaCompromiso: e.target.value })} />
+              <label>Fecha compromiso (opcional)</label>
+              <input type="date" value={form.fechaCompromiso} onChange={(e) => setForm({ ...form, fechaCompromiso: e.target.value })} />
             </div>
             <div className="field">
               <label>Estado</label>
@@ -216,6 +321,14 @@ export function AccionesPendientesPanel({ area, indicadores, puedeEditar }: { ar
             <div className="field">
               <label>% Avance</label>
               <input required type="number" min="0" max="100" value={form.pctAvance} onChange={(e) => setForm({ ...form, pctAvance: e.target.value })} />
+            </div>
+            <div className="field" style={{ gridColumn: "1 / -1" }}>
+              <label>Dependencias (otra área o persona de quien depende)</label>
+              <input
+                placeholder="Ej. Esperando a Juan Pérez (Cobranzas) para cerrar conciliación"
+                value={form.dependencias}
+                onChange={(e) => setForm({ ...form, dependencias: e.target.value })}
+              />
             </div>
             <div className="field" style={{ gridColumn: "1 / -1" }}>
               <label>Descripción</label>
@@ -246,17 +359,22 @@ export function AccionesPendientesPanel({ area, indicadores, puedeEditar }: { ar
         <div className="fk-card">
           <p className="text-muted">No hay acciones registradas con estos filtros.</p>
         </div>
-      ) : (
+      ) : vista === "lista" ? (
         acciones.map((accion) => (
           <div className="fk-card" key={accion.id}>
             <div className="flex-between">
               <div>
                 <p style={{ fontWeight: 600, margin: "0 0 4px" }}>{accion.titulo}</p>
                 <p className="text-muted" style={{ margin: 0, fontSize: "0.82rem" }}>
-                  Responsable: {accion.responsable} · Compromiso: {formatoFecha(accion.fechaCompromiso)} · Avance: {accion.pctAvance}%
+                  Responsable: {accion.responsable} · Compromiso: {fechaOTexto(accion.fechaCompromiso)} · Avance: {accion.pctAvance}%
                   {accion.subtareas.length > 0 &&
                     ` (${accion.subtareas.filter((s) => s.completada).length}/${accion.subtareas.length} subtareas)`}
                 </p>
+                {accion.dependencias && (
+                  <p className="fk-dependencia-linea">
+                    <IconoDependencia size={14} /> {accion.dependencias}
+                  </p>
+                )}
               </div>
               <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
                 <span className={`fk-badge-estado fk-badge-estado-${accion.estado.toLowerCase()}`}>{ESTADOS_ACCION_LABEL[accion.estado]}</span>
@@ -274,80 +392,81 @@ export function AccionesPendientesPanel({ area, indicadores, puedeEditar }: { ar
                 Subtareas ({accion.subtareas.filter((s) => s.completada).length}/{accion.subtareas.length}) · Comentarios ({accion.comentarios.length})
               </button>
             </div>
-            {expandidoId === accion.id && (
-              <div style={{ marginTop: 14, borderTop: "1px solid var(--fk-gray)", paddingTop: 12 }}>
-                <p style={{ margin: "0 0 8px", fontWeight: 600, fontSize: "0.85rem" }}>Subtareas</p>
-                {accion.subtareas.length === 0 && <p className="text-muted" style={{ fontSize: "0.85rem" }}>Todavía no hay subtareas.</p>}
-                {accion.subtareas.map((s) => (
-                  <div key={s.id} className="fk-subtarea-fila">
-                    <label>
-                      <input
-                        type="checkbox"
-                        checked={s.completada}
-                        disabled={!puedeEditar}
-                        onChange={() => alternarSubtarea(accion.id, s.id, s.completada)}
-                      />
-                      <span className={s.completada ? "fk-subtarea-completada" : undefined}>{s.titulo}</span>
-                    </label>
-                    {s.fecha && <span className="text-muted fk-subtarea-fecha">{formatoFecha(s.fecha)}</span>}
-                    {puedeEditar && (
-                      <button className="fk-subtarea-borrar" title="Eliminar subtarea" onClick={() => eliminarSubtarea(accion.id, s.id)}>
-                        ×
-                      </button>
-                    )}
-                  </div>
-                ))}
-                {puedeEditar && (
-                  <div style={{ display: "flex", gap: 8, marginTop: 10, marginBottom: 18 }}>
-                    <input
-                      style={{ flex: 1 }}
-                      placeholder="Nueva subtarea..."
-                      value={nuevaSubtareaTitulo}
-                      disabled={creandoSubtarea}
-                      onChange={(e) => setNuevaSubtareaTitulo(e.target.value)}
-                    />
-                    <input
-                      type="date"
-                      value={nuevaSubtareaFecha}
-                      disabled={creandoSubtarea}
-                      onChange={(e) => setNuevaSubtareaFecha(e.target.value)}
-                    />
-                    <button className="btn btn-secondary" disabled={creandoSubtarea} onClick={() => crearSubtarea(accion.id)}>
-                      {creandoSubtarea ? "Agregando..." : "Agregar"}
-                    </button>
-                  </div>
-                )}
-
-                <p style={{ margin: "0 0 8px", fontWeight: 600, fontSize: "0.85rem", borderTop: "1px solid var(--fk-gray)", paddingTop: 12 }}>
-                  Comentarios
-                </p>
-                {accion.comentarios.length === 0 && <p className="text-muted" style={{ fontSize: "0.85rem" }}>Todavía no hay comentarios.</p>}
-                {accion.comentarios.map((c) => (
-                  <div key={c.id} style={{ marginBottom: 10 }}>
-                    <p style={{ margin: 0, fontSize: "0.85rem" }}>
-                      <strong>{c.autorNombre}</strong>{" "}
-                      <span className="text-muted">{formatoFecha(c.fecha)}</span>
-                    </p>
-                    <p style={{ margin: "2px 0 0", fontSize: "0.88rem" }}>{c.comentario}</p>
-                  </div>
-                ))}
-                {puedeEditar && (
-                  <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
-                    <input
-                      style={{ flex: 1 }}
-                      placeholder="Escribe un comentario..."
-                      value={nuevoComentario}
-                      onChange={(e) => setNuevoComentario(e.target.value)}
-                    />
-                    <button className="btn btn-secondary" onClick={() => comentar(accion.id)}>
-                      Comentar
-                    </button>
-                  </div>
-                )}
-              </div>
-            )}
+            {expandidoId === accion.id && renderDetalle(accion)}
           </div>
         ))
+      ) : (
+        <div>
+          <div className="fk-kanban">
+            {ESTADOS_ACCION.map((est) => (
+              <div
+                key={est}
+                className={`fk-kanban-columna ${columnaResaltada === est ? "drag-over" : ""}`}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  if (columnaResaltada !== est) setColumnaResaltada(est);
+                }}
+                onDragLeave={() => setColumnaResaltada((c) => (c === est ? null : c))}
+                onDrop={(e) => soltarEnColumna(e, est)}
+              >
+                <p className="fk-kanban-columna-titulo">
+                  {ESTADOS_ACCION_LABEL[est]} ({acciones.filter((a) => a.estado === est).length})
+                </p>
+                {acciones
+                  .filter((a) => a.estado === est)
+                  .map((accion) => (
+                    <div
+                      key={accion.id}
+                      className={`fk-kanban-tarjeta ${arrastrandoId === accion.id ? "dragging" : ""}`}
+                      draggable={puedeEditar}
+                      onDragStart={(e) => iniciarArrastre(e, accion.id)}
+                      onDragEnd={() => setArrastrandoId(null)}
+                      onClick={() => setExpandidoId(expandidoId === accion.id ? null : accion.id)}
+                    >
+                      <p className="fk-kanban-tarjeta-titulo">{accion.titulo}</p>
+                      <p className="fk-kanban-tarjeta-meta">
+                        {accion.responsable} · {fechaOTexto(accion.fechaCompromiso)}
+                      </p>
+                      {accion.subtareas.length > 0 && (
+                        <p className="fk-kanban-tarjeta-meta">
+                          {accion.subtareas.filter((s) => s.completada).length}/{accion.subtareas.length} subtareas
+                        </p>
+                      )}
+                      {accion.dependencias && (
+                        <p className="fk-dependencia-linea">
+                          <IconoDependencia size={14} /> {accion.dependencias}
+                        </p>
+                      )}
+                      {accion.vencida && <span className="fk-badge-vencida">Vencida</span>}
+                      {puedeEditar && (
+                        <button
+                          type="button"
+                          className="btn btn-secondary"
+                          style={{ marginTop: 8 }}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            editar(accion);
+                          }}
+                        >
+                          Editar
+                        </button>
+                      )}
+                    </div>
+                  ))}
+              </div>
+            ))}
+          </div>
+          {expandidoId !== null &&
+            (() => {
+              const accion = acciones.find((a) => a.id === expandidoId);
+              return accion ? (
+                <div className="fk-card">
+                  <p style={{ fontWeight: 600, margin: "0 0 4px" }}>{accion.titulo}</p>
+                  {renderDetalle(accion)}
+                </div>
+              ) : null;
+            })()}
+        </div>
       )}
     </div>
   );
