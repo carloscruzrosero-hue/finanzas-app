@@ -33,7 +33,14 @@ api.interceptors.response.use(
 
 export function mensajeError(err: unknown): string {
   if (axios.isAxiosError(err)) {
-    return err.response?.data?.error || err.message || "Ocurrió un error inesperado.";
+    if (err.response) {
+      return err.response.data?.error || "Ocurrió un error inesperado.";
+    }
+    // Sin response (no "Credenciales inválidas" ni ningún otro error del backend): la
+    // petición no llegó a completarse. En Render/Supabase free tier esto pasa seguido
+    // cuando el backend o la base de datos estaban inactivos y recién están
+    // reactivándose — mostrar el "Network Error" crudo de axios confunde al usuario.
+    return "No se pudo conectar con el servidor. Si estuvo inactivo puede tardar unos segundos en reactivarse — espera un momento e intenta de nuevo.";
   }
   return "Ocurrió un error inesperado.";
 }

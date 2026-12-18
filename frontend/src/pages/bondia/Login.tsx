@@ -1,32 +1,12 @@
-import { useState } from "react";
-import type { FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
-import { api, mensajeError } from "../../services/api";
 import { Alerta } from "../../components/Alerta";
-import type { RespuestaLogin } from "../../types/auth";
+import { TEXTO_BOTON_LOGIN, useLoginForm } from "../../hooks/useLoginForm";
 
 export default function LoginBondia() {
-  const navigate = useNavigate();
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
-  const [cargando, setCargando] = useState(false);
-
-  async function enviar(e: FormEvent) {
-    e.preventDefault();
-    setError("");
-    setCargando(true);
-    try {
-      const { data } = await api.post<RespuestaLogin>("/auth/login", { email, password, app: "BONDIA" });
-      localStorage.setItem("token", data.token);
-      localStorage.setItem("usuario", JSON.stringify(data.usuario));
-      navigate(data.usuario.debeCambiarPassword ? "/bondia/cambiar-password" : "/bondia");
-    } catch (err) {
-      setError(mensajeError(err));
-    } finally {
-      setCargando(false);
-    }
-  }
+  const { email, setEmail, password, setPassword, error, setError, estado, enviar } = useLoginForm(
+    "BONDIA",
+    "/bondia/cambiar-password",
+    "/bondia"
+  );
 
   return (
     <div className="pantalla-auth">
@@ -45,9 +25,12 @@ export default function LoginBondia() {
             <label htmlFor="password">Contraseña</label>
             <input id="password" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} />
           </div>
-          <button type="submit" className="btn btn-primary" disabled={cargando}>
-            {cargando ? "Ingresando..." : "Ingresar"}
+          <button type="submit" className="btn btn-primary" disabled={estado !== "inactivo"}>
+            {TEXTO_BOTON_LOGIN[estado]}
           </button>
+          {estado === "reactivando" && (
+            <p className="auth-aviso-reactivacion">El servidor estaba inactivo y se está reactivando, puede tardar unos segundos.</p>
+          )}
         </form>
       </div>
     </div>

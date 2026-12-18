@@ -576,6 +576,13 @@ tr:last-child td {
   gap: 14px;
 }
 
+.auth-aviso-reactivacion {
+  margin: -6px 0 0;
+  font-size: 0.8rem;
+  color: #64748b;
+  text-align: center;
+}
+
 .auth-form .btn-primary {
   justify-content: center;
   padding: 11px;

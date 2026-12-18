@@ -1,10 +1,6 @@
-import { useState } from "react";
-import type { FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
-import { api, mensajeError } from "../../services/api";
 import { Alerta } from "../../components/Alerta";
 import { IsotipoFukutsuZ } from "../../components/IsotipoFukutsuZ";
-import type { RespuestaLogin } from "../../types/auth";
+import { TEXTO_BOTON_LOGIN, useLoginForm } from "../../hooks/useLoginForm";
 import fondoLogin from "../../assets/fukutsu-login-bg.jpg";
 
 // Foto: Luise & Nic (unsplash.com/@lui_and_nic), Unsplash License (uso libre, sin
@@ -15,27 +11,11 @@ import fondoLogin from "../../assets/fukutsu-login-bg.jpg";
 // visual de Fukutsu (paleta/tipografía del manual de marca) se construye en la Fase 3,
 // junto con el resto de la app. Por ahora solo esta pantalla usa sus colores.
 export default function LoginFukutsu() {
-  const navigate = useNavigate();
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
-  const [cargando, setCargando] = useState(false);
-
-  async function enviar(e: FormEvent) {
-    e.preventDefault();
-    setError("");
-    setCargando(true);
-    try {
-      const { data } = await api.post<RespuestaLogin>("/auth/login", { email, password, app: "FUKUTSU" });
-      localStorage.setItem("token", data.token);
-      localStorage.setItem("usuario", JSON.stringify(data.usuario));
-      navigate(data.usuario.debeCambiarPassword ? "/fukutsu/cambiar-password" : "/fukutsu");
-    } catch (err) {
-      setError(mensajeError(err));
-    } finally {
-      setCargando(false);
-    }
-  }
+  const { email, setEmail, password, setPassword, error, setError, estado, enviar } = useLoginForm(
+    "FUKUTSU",
+    "/fukutsu/cambiar-password",
+    "/fukutsu"
+  );
 
   return (
     <div
@@ -62,9 +42,17 @@ export default function LoginFukutsu() {
             <label htmlFor="password">Contraseña</label>
             <input id="password" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} />
           </div>
-          <button type="submit" className="btn" style={{ background: "#174B82", color: "#fff", justifyContent: "center", padding: 11 }} disabled={cargando}>
-            {cargando ? "Ingresando..." : "Ingresar"}
+          <button
+            type="submit"
+            className="btn"
+            style={{ background: "#174B82", color: "#fff", justifyContent: "center", padding: 11 }}
+            disabled={estado !== "inactivo"}
+          >
+            {TEXTO_BOTON_LOGIN[estado]}
           </button>
+          {estado === "reactivando" && (
+            <p className="auth-aviso-reactivacion">El servidor estaba inactivo y se está reactivando, puede tardar unos segundos.</p>
+          )}
         </form>
       </div>
     </div>
