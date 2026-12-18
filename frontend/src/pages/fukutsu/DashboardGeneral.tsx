@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { api, mensajeError } from "../../services/api";
 import { Alerta } from "../../components/Alerta";
@@ -7,7 +7,11 @@ import { GaugeOdometro } from "../../components/GaugeOdometro";
 import { ICONO_AREA } from "../../utils/iconosFukutsu";
 import { AREAS, AREAS_LABEL, ESTADOS_ACCION_ABIERTOS, ESTADOS_PROYECTO_EN_RIESGO, ESTADOS_PROYECTO_LABEL } from "../../types/fukutsu";
 import type { Action, Area, Indicator, IndicatorValue, Project } from "../../types/fukutsu";
-import { calcularPctAvance, calcularSemaforo, ultimoValorConDatos } from "../../utils/indicadores";
+import { nombreMes } from "../../utils/formato";
+import { calcularPctAvance, calcularSemaforo, formatoIndicador, valorDelMes } from "../../utils/indicadores";
+
+const HOY = new Date();
+const ANIO_INICIO = 2025;
 
 export default function DashboardGeneral() {
   const [indicadores, setIndicadores] = useState<Indicator[]>([]);
@@ -15,6 +19,38 @@ export default function DashboardGeneral() {
   const [acciones, setAcciones] = useState<Action[]>([]);
   const [proyectos, setProyectos] = useState<Project[]>([]);
   const [error, setError] = useState("");
+  const [filtroAnio, setFiltroAnio] = useState(HOY.getFullYear());
+  const [filtroMes, setFiltroMes] = useState(HOY.getMonth() + 1);
+  const [filtroInicializado, setFiltroInicializado] = useState(false);
+
+  // El mes calendario actual casi nunca tiene dato cargado todavía, así que en vez de
+  // abrir el filtro ahí, lo inicializamos una sola vez en el último mes que sí tiene
+  // algún Real registrado en cualquier indicador (mismo criterio que ya usa AreaPage
+  // para su "mesRef"), y de ahí en adelante el usuario controla el filtro libremente.
+  useEffect(() => {
+    if (filtroInicializado || valores.length === 0) return;
+    // for...of (no closure) en vez de .forEach: reasignar un `let` dentro del callback
+    // de forEach hace que TS pierda el narrowing de masReciente al salir del callback
+    // (lo sigue tratando como null) — un gotcha conocido del control-flow analysis.
+    let masReciente: { anio: number; mes: number } | null = null;
+    for (const v of valores) {
+      if (v.real === null || v.real === undefined) continue;
+      if (!masReciente || v.anio > masReciente.anio || (v.anio === masReciente.anio && v.mes > masReciente.mes)) {
+        masReciente = { anio: v.anio, mes: v.mes };
+      }
+    }
+    if (masReciente) {
+      setFiltroAnio(masReciente.anio);
+      setFiltroMes(masReciente.mes);
+    }
+    setFiltroInicializado(true);
+  }, [valores, filtroInicializado]);
+
+  const anios = useMemo(() => {
+    const lista: number[] = [];
+    for (let a = ANIO_INICIO; a <= HOY.getFullYear() + 1; a++) lista.push(a);
+    return lista;
+  }, []);
 
   useEffect(() => {
     api
@@ -36,14 +72,17 @@ export default function DashboardGeneral() {
 
   // Un gauge por indicador (nunca un promedio entre indicadores: mezclar % de avance
   // de métricas con escalas y direcciones distintas en un solo número no tiene lectura
-  // correcta — cada indicador se muestra con su propio valor real).
+  // correcta — cada indicador se muestra con su propio valor real), leído del mes y año
+  // que el usuario eligió en el filtro de la sección.
   function resumenArea(area: Area) {
     const indicadoresArea = indicadores.filter((i) => i.areas.includes(area));
     const indicadoresGauges = indicadoresArea.map((ind) => {
-      const ultimo = ultimoValorConDatos(valores, ind.id);
-      const pct = calcularPctAvance(ultimo?.real ?? null, ultimo?.meta ?? ind.metaDefecto ?? null, ind.direccion);
+      const valorMes = valorDelMes(valores, ind.id, filtroAnio, filtroMes);
+      const real = valorMes?.real ?? null;
+      const meta = valorMes?.meta ?? ind.metaDefecto ?? null;
+      const pct = calcularPctAvance(real, meta, ind.direccion);
       const semaforo = calcularSemaforo(pct, ind.umbralVerde, ind.umbralAmarillo);
-      return { nombre: ind.nombre, pct, semaforo };
+      return { nombre: ind.nombre, pct, semaforo, real, meta, unidad: ind.unidad };
     });
 
     const accionesArea = acciones.filter((a) => a.area === area);
@@ -90,9 +129,27 @@ export default function DashboardGeneral() {
       <p className="fk-frase-motivadora">La eficiencia operativa se construye todos los días: en cada indicador al día, cada acción cerrada a tiempo y cada proyecto cumplido.</p>
 
       <div className="fk-card">
-        <h3 className="titulo-icono" style={{ marginTop: 0 }}>
-          Avance por área
-        </h3>
+        <div className="flex-between" style={{ marginBottom: 14 }}>
+          <h3 className="titulo-icono" style={{ margin: 0 }}>
+            Avance por área
+          </h3>
+          <div style={{ display: "flex", gap: 8 }}>
+            <select value={filtroMes} onChange={(e) => setFiltroMes(Number(e.target.value))}>
+              {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
+                <option key={m} value={m}>
+                  {nombreMes(m)}
+                </option>
+              ))}
+            </select>
+            <select value={filtroAnio} onChange={(e) => setFiltroAnio(Number(e.target.value))}>
+              {anios.map((a) => (
+                <option key={a} value={a}>
+                  {a}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
         <div className="fk-avance-areas">
           {resumenes.map(({ area, r }) => {
             const IconoArea = ICONO_AREA[area];
@@ -109,14 +166,18 @@ export default function DashboardGeneral() {
                 ) : (
                   <div className="fk-gauges-fila">
                     {r.indicadoresGauges.map((k) => (
-                      <GaugeOdometro
-                        key={k.nombre}
-                        pct={k.pct}
-                        semaforo={k.semaforo}
-                        valorTexto={k.pct === null ? "—" : `${Math.round(k.pct)}%`}
-                        etiqueta={k.nombre}
-                        size={92}
-                      />
+                      <div className="fk-gauge-item" key={k.nombre}>
+                        <GaugeOdometro
+                          pct={k.pct}
+                          semaforo={k.semaforo}
+                          valorTexto={k.pct === null ? "—" : `${Math.min(100, Math.round(k.pct))}%`}
+                          etiqueta={k.nombre}
+                          size={92}
+                        />
+                        <p className="fk-gauge-meta-real">
+                          Meta {formatoIndicador(k.meta, k.unidad)} · Real {formatoIndicador(k.real, k.unidad)}
+                        </p>
+                      </div>
                     ))}
                   </div>
                 )}

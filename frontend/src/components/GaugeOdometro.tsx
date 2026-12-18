@@ -1,10 +1,10 @@
 import type { Semaforo } from "../utils/indicadores";
 
 // Medidor semicircular tipo velocímetro ("odómetro") para los KPIs del Dashboard
-// general. Escala fija del dial: 0-120% de avance a la meta (120 como tope visual —
-// igual que un velocímetro físico se queda pegado al máximo cuando el valor real lo
-// supera; el valorTexto sigue mostrando el número real, sin recortar).
-const ESCALA_MAX = 120;
+// general. Escala fija del dial: 0-100% de avance a la meta — 100% es "meta cumplida",
+// así que ni el dial ni el valor mostrado deben pasar de ahí (quien llama debe recortar
+// también el valorTexto a 100 cuando el % real lo supera).
+const ESCALA_MAX = 100;
 
 const COLOR_SEMAFORO: Record<Semaforo, string> = {
   verde: "var(--fk-exito)",

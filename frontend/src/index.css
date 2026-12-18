@@ -1340,6 +1340,19 @@ tr:last-child td {
   gap: 18px;
 }
 
+.fk-gauge-item {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.fk-gauge-meta-real {
+  font-size: 0.68rem;
+  color: #64748b;
+  text-align: center;
+  margin: 4px 0 0;
+}
+
 .fk-avance-area-acciones {
   font-size: 0.78rem;
   color: #64748b;
