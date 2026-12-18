@@ -85,13 +85,51 @@ export function IconoCalidad(props: IconProps) {
   );
 }
 
-export function IconoProductividad(props: IconProps) {
+// Cobro/recuperación de cartera: moneda con "$" más una flecha de tendencia ascendente
+// (gestión de cobranzas = mejorar el recaudo), distinto del ícono de costo plano de abajo.
+export function IconoGestionCobranzas(props: IconProps) {
   return (
     <svg {...base(props)}>
-      <circle cx="9" cy="8" r="3" />
-      <path d="M3.5 19c0-3 2.5-5 5.5-5s5.5 2 5.5 5" />
-      <circle cx="17" cy="9.5" r="2.2" />
-      <path d="M15 19c.3-2.1 1.8-3.6 3.5-3.9" />
+      <circle cx="10" cy="14" r="6" />
+      <path d="M7.6 12.4c.3-.9 1.2-1.4 2.4-1.4 1.4 0 2.4.7 2.4 1.7s-1 1.5-2.4 1.8c-1.4.3-2.4.8-2.4 1.8s1 1.7 2.4 1.7c1.2 0 2.1-.5 2.4-1.4" />
+      <path d="M16.5 4.5h4v4" />
+      <path d="M20.5 4.5 15 10" />
+    </svg>
+  );
+}
+
+// Costo/gasto: moneda con "$", sin flecha (indicadores de costo, a diferencia del ícono
+// de cobranza de arriba, que sí lleva la flecha de tendencia).
+export function IconoCosto(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <circle cx="12" cy="12" r="8" />
+      <path d="M9 14.2c.3.9 1.3 1.5 2.6 1.5 1.6 0 2.6-.8 2.6-1.9 0-1.1-1-1.7-2.6-2-1.6-.3-2.6-.9-2.6-2 0-1.1 1-1.9 2.6-1.9 1.3 0 2.3.6 2.6 1.5" />
+      <line x1="12" y1="7.3" x2="12" y2="8.3" />
+      <line x1="12" y1="15.7" x2="12" y2="16.7" />
+    </svg>
+  );
+}
+
+// Cuentas corporativas: maletín (cuerpo + asa + línea de apertura), distinto del
+// documento de pólizas y del escudo de siniestros.
+export function IconoCorporativo(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <rect x="4" y="9" width="16" height="10.5" rx="1.5" />
+      <path d="M9 9V6.5C9 5.7 9.7 5 10.5 5h3c.8 0 1.5.7 1.5 1.5V9" />
+      <line x1="4" y1="13.8" x2="20" y2="13.8" />
+    </svg>
+  );
+}
+
+// Experiencia del cliente: burbuja de conversación con tail + corazón pequeño dentro
+// (satisfacción/feedback), usado tanto para el área como para indicadores de NPS/CES.
+export function IconoExperiencia(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7a2.5 2.5 0 0 1-2.5 2.5H10l-4 4v-4H6.5A2.5 2.5 0 0 1 4 13.5Z" />
+      <path d="M12 12.1c-1.4-1.3-3-.1-3 1 0 1.3 1.7 2.3 3 3.2 1.3-.9 3-1.9 3-3.2 0-1.1-1.6-2.3-3-1Z" />
     </svg>
   );
 }
