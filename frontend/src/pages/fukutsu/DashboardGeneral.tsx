@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { api, mensajeError } from "../../services/api";
 import { Alerta } from "../../components/Alerta";
 import { IconoDependencia } from "../../components/IconosFukutsu";
-import { GaugeOdometro } from "../../components/GaugeOdometro";
+import { COLOR_SEMAFORO, GaugeOdometro } from "../../components/GaugeOdometro";
 import { ICONO_AREA } from "../../utils/iconosFukutsu";
 import { AREAS, AREAS_LABEL, ESTADOS_ACCION_ABIERTOS, ESTADOS_PROYECTO_EN_RIESGO, ESTADOS_PROYECTO_LABEL } from "../../types/fukutsu";
 import type { Action, Area, Indicator, IndicatorValue, Project } from "../../types/fukutsu";
@@ -155,9 +155,15 @@ export default function DashboardGeneral() {
             const IconoArea = ICONO_AREA[area];
             return (
               <div className="fk-avance-area-fila" key={area}>
-                <Link to={`/fukutsu/areas/${area}`} className="fk-avance-area-titulo">
-                  <IconoArea size={16} /> {AREAS_LABEL[area]}
-                </Link>
+                <div className="flex-between fk-avance-area-encabezado">
+                  <Link to={`/fukutsu/areas/${area}`} className="fk-avance-area-titulo">
+                    <IconoArea size={16} /> {AREAS_LABEL[area]}
+                  </Link>
+                  <p className="fk-avance-area-acciones">
+                    {r.abiertas} abiertas
+                    {r.vencidas > 0 && <span className="vencida"> · {r.vencidas} vencidas</span>}
+                  </p>
+                </div>
 
                 {r.totalIndicadores === 0 ? (
                   <p className="text-muted" style={{ margin: 0 }}>
@@ -175,17 +181,16 @@ export default function DashboardGeneral() {
                           size={92}
                         />
                         <p className="fk-gauge-meta-real">
-                          Meta {formatoIndicador(k.meta, k.unidad)} · Real {formatoIndicador(k.real, k.unidad)}
+                          <span className="fk-gauge-meta">Meta {formatoIndicador(k.meta, k.unidad)}</span>
+                          {" · "}
+                          <span className="fk-gauge-real" style={{ color: COLOR_SEMAFORO[k.semaforo] }}>
+                            Real {formatoIndicador(k.real, k.unidad)}
+                          </span>
                         </p>
                       </div>
                     ))}
                   </div>
                 )}
-
-                <p className="fk-avance-area-acciones">
-                  {r.abiertas} abiertas
-                  {r.vencidas > 0 && <span className="vencida"> · {r.vencidas} vencidas</span>}
-                </p>
               </div>
             );
           })}

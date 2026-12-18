@@ -6,7 +6,9 @@ import type { Semaforo } from "../utils/indicadores";
 // también el valorTexto a 100 cuando el % real lo supera).
 const ESCALA_MAX = 100;
 
-const COLOR_SEMAFORO: Record<Semaforo, string> = {
+// Exportado para que quien use el gauge pueda pintar texto relacionado (p. ej. "Real")
+// con el mismo color del semáforo, sin duplicar la paleta en dos archivos.
+export const COLOR_SEMAFORO: Record<Semaforo, string> = {
   verde: "var(--fk-exito)",
   amarillo: "var(--fk-atencion)",
   rojo: "var(--fk-critico)",
