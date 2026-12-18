@@ -18,6 +18,7 @@ export default function DashboardGeneral() {
   const [valores, setValores] = useState<IndicatorValue[]>([]);
   const [acciones, setAcciones] = useState<Action[]>([]);
   const [proyectos, setProyectos] = useState<Project[]>([]);
+  const [responsablesPorArea, setResponsablesPorArea] = useState<Record<Area, string[]>>({} as Record<Area, string[]>);
   const [error, setError] = useState("");
   const [filtroAnio, setFiltroAnio] = useState(HOY.getFullYear());
   const [filtroMes, setFiltroMes] = useState(HOY.getMonth() + 1);
@@ -67,6 +68,10 @@ export default function DashboardGeneral() {
     api
       .get<Project[]>("/proyectos")
       .then((res) => setProyectos(res.data))
+      .catch((err) => setError(mensajeError(err)));
+    api
+      .get<Record<Area, string[]>>("/indicadores/responsables")
+      .then((res) => setResponsablesPorArea(res.data))
       .catch((err) => setError(mensajeError(err)));
   }, []);
 
@@ -153,12 +158,16 @@ export default function DashboardGeneral() {
         <div className="fk-avance-areas">
           {resumenes.map(({ area, r }) => {
             const IconoArea = ICONO_AREA[area];
+            const responsables = responsablesPorArea[area] ?? [];
             return (
               <div className="fk-avance-area-fila" key={area}>
                 <div className="flex-between fk-avance-area-encabezado">
-                  <Link to={`/fukutsu/areas/${area}`} className="fk-avance-area-titulo">
-                    <IconoArea size={16} /> {AREAS_LABEL[area]}
-                  </Link>
+                  <div className="fk-avance-area-identidad">
+                    <Link to={`/fukutsu/areas/${area}`} className="fk-avance-area-titulo">
+                      <IconoArea size={16} /> {AREAS_LABEL[area]}
+                    </Link>
+                    {responsables.length > 0 && <span className="fk-avance-area-responsable">{responsables.join(", ")}</span>}
+                  </div>
                   <p className="fk-avance-area-acciones">
                     {r.abiertas} abiertas
                     {r.vencidas > 0 && <span className="vencida"> · {r.vencidas} vencidas</span>}

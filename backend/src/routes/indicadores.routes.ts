@@ -60,6 +60,30 @@ router.get("/valores", async (req, res, next) => {
   }
 });
 
+// Responsable(s) de cada área para el Dashboard general: los usuarios (activos) que
+// tienen asignado el rol de EDITOR de esa área (UserAreaRole) — abierto a cualquier
+// usuario de Fukutsu, igual que /valores, porque es solo lectura de nombres, no de
+// datos administrativos sensibles (a diferencia de /api/usuarios, que sí es admin-only).
+router.get("/responsables", async (_req, res, next) => {
+  try {
+    const roles = await prisma.userAreaRole.findMany({
+      where: { user: { activo: true } },
+      include: { user: { select: { nombre: true } } },
+    });
+
+    const responsablesPorArea: Record<string, string[]> = {};
+    for (const a of AREAS) responsablesPorArea[a] = [];
+    for (const r of roles) {
+      if (responsablesPorArea[r.area]) responsablesPorArea[r.area].push(r.user.nombre);
+    }
+    for (const a of AREAS) responsablesPorArea[a].sort((x, y) => x.localeCompare(y));
+
+    res.json(responsablesPorArea);
+  } catch (err) {
+    next(err);
+  }
+});
+
 const upsertValorSchema = z.object({
   indicatorId: z.number().int(),
   anio: z.number().int().min(ANIO_INICIO_HISTORICO),
