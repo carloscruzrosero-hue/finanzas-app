@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { api, mensajeError } from "../../services/api";
 import { Alerta } from "../../components/Alerta";
 import { IconoDependencia } from "../../components/IconosFukutsu";
+import { GaugeOdometro } from "../../components/GaugeOdometro";
 import { ICONO_AREA } from "../../utils/iconosFukutsu";
 import { AREAS, AREAS_LABEL, ESTADOS_ACCION_ABIERTOS, ESTADOS_PROYECTO_EN_RIESGO, ESTADOS_PROYECTO_LABEL } from "../../types/fukutsu";
 import type { Action, Area, Indicator, IndicatorValue, Project } from "../../types/fukutsu";
@@ -39,9 +40,22 @@ export default function DashboardGeneral() {
       .catch((err) => setError(mensajeError(err)));
   }, []);
 
-  function resumenArea(area: Area) {
+  // Tipo de retorno explícito: sin él, TS infiere el campo semaforoArea como el
+  // literal de su valor inicial ("gris") en vez de Semaforo, porque la reasignación
+  // ocurre dentro del closure de .map() — un gotcha conocido del control-flow
+  // analysis que solo aparece al comparar semaforoArea con un literal (===) fuera de
+  // esta función, como hace cumplimientoGlobalPct más abajo.
+  function resumenArea(area: Area): {
+    semaforoArea: Semaforo;
+    kpisDestacados: { nombre: string; pct: number | null; semaforo: Semaforo }[];
+    pctPromedio: number | null;
+    abiertas: number;
+    vencidas: number;
+    totalIndicadores: number;
+  } {
     const indicadoresArea = indicadores.filter((i) => i.areas.includes(area));
     let semaforoArea: Semaforo = "gris";
+    const pctsConDato: number[] = [];
     const kpisDestacados = indicadoresArea.slice(0, 3).map((ind) => {
       const ultimo = ultimoValorConDatos(valores, ind.id);
       const pct = calcularPctAvance(ultimo?.real ?? null, ultimo?.meta ?? ind.metaDefecto ?? null, ind.direccion);
@@ -50,12 +64,24 @@ export default function DashboardGeneral() {
       return { nombre: ind.nombre, pct, semaforo };
     });
 
+    // pctPromedio se calcula sobre TODOS los indicadores del área (no solo los 3
+    // destacados) para alimentar el gauge de "Avance por área" con una lectura
+    // representativa del área completa.
+    indicadoresArea.forEach((ind) => {
+      const ultimo = ultimoValorConDatos(valores, ind.id);
+      const pct = calcularPctAvance(ultimo?.real ?? null, ultimo?.meta ?? ind.metaDefecto ?? null, ind.direccion);
+      if (pct !== null) pctsConDato.push(pct);
+    });
+    const pctPromedio = pctsConDato.length > 0 ? pctsConDato.reduce((a, b) => a + b, 0) / pctsConDato.length : null;
+
     const accionesArea = acciones.filter((a) => a.area === area);
     const abiertas = accionesArea.filter((a) => ESTADOS_ACCION_ABIERTOS.includes(a.estado)).length;
     const vencidas = accionesArea.filter((a) => a.vencida).length;
 
-    return { semaforoArea, kpisDestacados, abiertas, vencidas, totalIndicadores: indicadoresArea.length };
+    return { semaforoArea, kpisDestacados, pctPromedio, abiertas, vencidas, totalIndicadores: indicadoresArea.length };
   }
+
+  const resumenes = AREAS.map((area) => ({ area, r: resumenArea(area) }));
 
   const proyectosEnRiesgo = proyectos.filter((p) => ESTADOS_PROYECTO_EN_RIESGO.includes(p.estado));
 
@@ -67,49 +93,78 @@ export default function DashboardGeneral() {
     acciones: acciones.filter((a) => a.area === area && a.dependencias && a.dependencias.trim() !== ""),
   })).filter((g) => g.acciones.length > 0);
 
+  // Cumplimiento global: % de áreas con indicadores cargados cuyo semáforo es verde —
+  // alimenta el primer stat tile de la franja ejecutiva.
+  const areasConIndicadores = resumenes.filter(({ r }) => r.totalIndicadores > 0);
+  const areasEnVerde = areasConIndicadores.filter(({ r }) => r.semaforoArea === "verde").length;
+  const cumplimientoGlobalPct = areasConIndicadores.length > 0 ? Math.round((areasEnVerde / areasConIndicadores.length) * 100) : null;
+  const cumplimientoGlobalEstado: "verde" | "amarillo" | "rojo" =
+    cumplimientoGlobalPct === null || cumplimientoGlobalPct < 50 ? "rojo" : cumplimientoGlobalPct < 80 ? "amarillo" : "verde";
+
   return (
     <div>
       <h2 className="fk-titulo">Dashboard general</h2>
-      <p className="fk-subtitulo">Vista consolidada de todas las áreas: KPIs clave, semáforo, acciones abiertas/vencidas y proyectos en riesgo.</p>
-
-      <p className="fk-frase-motivadora">La eficiencia operativa se construye todos los días: en cada indicador al día, cada acción cerrada a tiempo y cada proyecto cumplido.</p>
+      <p className="fk-subtitulo">Reporte gerencial consolidado: cumplimiento global, avance por área, acciones, dependencias y proyectos en riesgo.</p>
 
       {error && <Alerta tipo="error" mensaje={error} onClose={() => setError("")} />}
 
-      <div className="fk-kpi-grid">
-        {AREAS.map((area) => {
-          const r = resumenArea(area);
-          return (
-            <Link to={`/fukutsu/areas/${area}`} className="fk-kpi-card fk-area-card" key={area}>
-              <div className="flex-between">
-                <p className="fk-kpi-label" style={{ margin: 0 }}>
-                  {AREAS_LABEL[area]}
-                </p>
-                <span className={`fk-semaforo fk-semaforo-${r.semaforoArea}`} />
-              </div>
+      <div className="fk-resumen-ejecutivo">
+        <div className={`fk-stat-tile fk-stat-tile-${cumplimientoGlobalEstado}`}>
+          <p className="fk-stat-tile-valor">{cumplimientoGlobalPct === null ? "—" : `${cumplimientoGlobalPct}%`}</p>
+          <p className="fk-stat-tile-label">Cumplimiento global</p>
+        </div>
+        <div className="fk-stat-tile fk-stat-tile-en-curso">
+          <p className="fk-stat-tile-valor">{totalAbiertas}</p>
+          <p className="fk-stat-tile-label">Acciones abiertas</p>
+        </div>
+        <div className={`fk-stat-tile fk-stat-tile-${totalVencidas > 0 ? "rojo" : "verde"}`}>
+          <p className="fk-stat-tile-valor">{totalVencidas}</p>
+          <p className="fk-stat-tile-label">Acciones vencidas</p>
+        </div>
+        <div className={`fk-stat-tile fk-stat-tile-${proyectosEnRiesgo.length > 0 ? "amarillo" : "verde"}`}>
+          <p className="fk-stat-tile-valor">{proyectosEnRiesgo.length}</p>
+          <p className="fk-stat-tile-label">Proyectos en riesgo</p>
+        </div>
+      </div>
 
-              {r.totalIndicadores === 0 ? (
-                <p className="text-muted" style={{ fontSize: "0.82rem", marginTop: 10 }}>
-                  Sin indicadores en el catálogo.
-                </p>
-              ) : (
-                <ul className="fk-area-card-kpis">
-                  {r.kpisDestacados.map((k) => (
-                    <li key={k.nombre}>
-                      <span>{k.nombre}</span>
-                      <span className={`fk-dot fk-dot-${k.semaforo}`} />
-                    </li>
-                  ))}
-                </ul>
-              )}
+      <p className="fk-frase-motivadora">La eficiencia operativa se construye todos los días: en cada indicador al día, cada acción cerrada a tiempo y cada proyecto cumplido.</p>
 
-              <div className="fk-area-card-acciones">
-                <span>{r.abiertas} abiertas</span>
-                <span className={r.vencidas > 0 ? "vencida" : ""}>{r.vencidas} vencidas</span>
-              </div>
-            </Link>
-          );
-        })}
+      <div className="fk-card">
+        <h3 className="titulo-icono" style={{ marginTop: 0 }}>
+          Avance por área
+        </h3>
+        <div className="fk-gauges-area">
+          {resumenes.map(({ area, r }) => {
+            const IconoArea = ICONO_AREA[area];
+            const puntoClave = r.kpisDestacados[0];
+            return (
+              <Link to={`/fukutsu/areas/${area}`} className="fk-gauge-area-item" key={area}>
+                <p className="fk-gauge-area-titulo">
+                  <IconoArea size={16} /> {AREAS_LABEL[area]}
+                </p>
+                <GaugeOdometro
+                  pct={r.pctPromedio}
+                  semaforo={r.semaforoArea}
+                  valorTexto={r.pctPromedio === null ? "—" : `${Math.round(r.pctPromedio)}%`}
+                  size={100}
+                />
+                {r.totalIndicadores === 0 ? (
+                  <p className="fk-gauge-area-detalle text-muted">Sin indicadores en el catálogo.</p>
+                ) : (
+                  puntoClave && (
+                    <p className="fk-gauge-area-detalle">
+                      <span className={`fk-dot fk-dot-${puntoClave.semaforo}`} /> {puntoClave.nombre}
+                    </p>
+                  )
+                )}
+                <p className="fk-gauge-area-acciones">
+                  {r.abiertas} abiertas
+                  {r.vencidas > 0 && <span className="vencida"> · {r.vencidas} vencidas</span>}
+                </p>
+              </Link>
+            );
+          })}
+        </div>
       </div>
 
       <div className="fk-card">
@@ -127,8 +182,7 @@ export default function DashboardGeneral() {
           </div>
         </div>
         <ul className="fk-acciones-por-equipo">
-          {AREAS.map((area) => {
-            const r = resumenArea(area);
+          {resumenes.map(({ area, r }) => {
             const IconoArea = ICONO_AREA[area];
             return (
               <li key={area}>

@@ -3,6 +3,7 @@ import type { FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { api, mensajeError } from "../../services/api";
 import { Alerta } from "../../components/Alerta";
+import { IsotipoFukutsuZ } from "../../components/IsotipoFukutsuZ";
 import type { RespuestaLogin } from "../../types/auth";
 
 // Login real (mismo backend que Bondía, app="FUKUTSU") — el resto de la identidad
@@ -34,7 +35,8 @@ export default function LoginFukutsu() {
   return (
     <div className="pantalla-auth" style={{ background: "#F1F6FC" }}>
       <div className="card auth-card" style={{ borderTop: "4px solid #38BDF8" }}>
-        <h2 className="page-title" style={{ color: "#0C2546" }}>
+        <h2 className="page-title" style={{ color: "#0C2546", display: "flex", alignItems: "center", gap: 10 }}>
+          <IsotipoFukutsuZ size={30} tono="navy-sobre-claro" />
           Fukutsu<span style={{ color: "#38BDF8" }}>Z</span>
         </h2>
         <p className="auth-subtitulo">Operations Control</p>

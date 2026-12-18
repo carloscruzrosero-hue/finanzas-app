@@ -1,6 +1,7 @@
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import { usuarioActual } from "./RutaProtegida";
 import { IconoDashboard } from "./IconosFukutsu";
+import { IsotipoFukutsuZ } from "./IsotipoFukutsuZ";
 import { ICONO_AREA } from "../utils/iconosFukutsu";
 import { AREAS, AREAS_LABEL } from "../types/fukutsu";
 
@@ -19,7 +20,13 @@ export function FukutsuLayout() {
     <div className="fk-shell">
       <aside className="fk-sidebar">
         <div className="fk-sidebar-brand">
-          Fukutsu<span>Z</span>
+          <IsotipoFukutsuZ size={26} tono="cyan-sobre-navy" />
+          <div>
+            <p className="fk-sidebar-brand-nombre">
+              Fukutsu<span>Z</span>
+            </p>
+            <p className="fk-sidebar-brand-sub">OPERATIONS CONTROL</p>
+          </div>
         </div>
 
         <NavLink to="/fukutsu" end className={({ isActive }) => (isActive ? "active" : "")}>
