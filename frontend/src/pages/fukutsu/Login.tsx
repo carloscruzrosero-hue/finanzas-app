@@ -5,6 +5,11 @@ import { api, mensajeError } from "../../services/api";
 import { Alerta } from "../../components/Alerta";
 import { IsotipoFukutsuZ } from "../../components/IsotipoFukutsuZ";
 import type { RespuestaLogin } from "../../types/auth";
+import fondoLogin from "../../assets/fukutsu-login-bg.jpg";
+
+// Foto: Luise & Nic (unsplash.com/@lui_and_nic), Unsplash License (uso libre, sin
+// atribución obligatoria). El degradado navy encima la lleva a la paleta de la marca y
+// evita que compita con la tarjeta de login: la tarjeta queda siempre sólida y opaca.
 
 // Login real (mismo backend que Bondía, app="FUKUTSU") — el resto de la identidad
 // visual de Fukutsu (paleta/tipografía del manual de marca) se construye en la Fase 3,
@@ -33,7 +38,12 @@ export default function LoginFukutsu() {
   }
 
   return (
-    <div className="pantalla-auth" style={{ background: "#F1F6FC" }}>
+    <div
+      className="pantalla-auth"
+      style={{
+        background: `linear-gradient(160deg, rgba(12,37,70,0.88), rgba(12,37,70,0.72) 45%, rgba(23,75,130,0.55)), url(${fondoLogin}) center / cover no-repeat`,
+      }}
+    >
       <div className="card auth-card" style={{ borderTop: "4px solid #38BDF8" }}>
         <h2 className="page-title" style={{ color: "#0C2546", display: "flex", alignItems: "center", gap: 10 }}>
           <IsotipoFukutsuZ size={30} tono="navy-sobre-claro" />
