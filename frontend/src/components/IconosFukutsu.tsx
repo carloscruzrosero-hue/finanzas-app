@@ -163,3 +163,46 @@ export function IconoDependencia(props: IconProps) {
     </svg>
   );
 }
+
+// Navegación: Proyectos (bandera — hitos/entregables), Usuarios (persona) y Catálogo
+// de indicadores (libro, distinto de IconoPolizas: lomo a la izquierda en vez de
+// esquina doblada) — ítems del sidebar que antes no tenían ícono propio.
+export function IconoProyectos(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <line x1="6" y1="3" x2="6" y2="21" />
+      <path d="M6 4.5h11l-2.8 3.5 2.8 3.5H6" />
+    </svg>
+  );
+}
+
+export function IconoUsuarios(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <circle cx="12" cy="8" r="3.3" />
+      <path d="M5 20c0-3.6 3.1-6.3 7-6.3s7 2.7 7 6.3" />
+    </svg>
+  );
+}
+
+// Barra superior: cerrar sesión (puerta + flecha de salida).
+export function IconoCerrarSesion(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M10 4H6.5A1.5 1.5 0 0 0 5 5.5v13A1.5 1.5 0 0 0 6.5 20H10" />
+      <line x1="20" y1="12" x2="10.5" y2="12" />
+      <path d="M16.5 8 20 12l-3.5 4" />
+    </svg>
+  );
+}
+
+export function IconoCatalogo(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M6 3h11a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z" />
+      <line x1="4.5" y1="18.5" x2="18" y2="18.5" />
+      <line x1="8" y1="8" x2="14" y2="8" />
+      <line x1="8" y1="11.5" x2="14" y2="11.5" />
+    </svg>
+  );
+}
