@@ -13,21 +13,40 @@
   --color-border: #e1e6eb;
   color-scheme: light;
 
-  /* Identidad FukutsuZ (ver FukutsuZ/FukutsuZ_Manual_Corporativo.pdf) — paleta y
-     tipografía propias, independientes de las de BONDIA (--color-*) de arriba. Prefijo
-     fk- para que nada de Fukutsu herede o choque con los estilos de Bondía. */
-  --fk-navy: #0c2546; /* Azul profundo: estructura/sidebar */
-  --fk-blue: #174b82; /* Azul corporativo: acciones primarias */
-  --fk-cyan: #38bdf8; /* Azul acento: selección/foco */
-  --fk-gray: #e2e8f0; /* Gris azulado: bordes/superficies neutras */
-  --fk-bg: #f1f6fc; /* Fondo claro de página */
-  --fk-exito: #16a34a;
-  --fk-atencion: #d97706;
-  --fk-critico: #dc2626;
-  --fk-en-curso: #3b82f6;
-  --fk-pendiente: #94a3b8;
-  --fk-font-sans: "IBM Plex Sans", sans-serif;
-  --fk-font-mono: "IBM Plex Mono", monospace;
+  /* Identidad FukutsuZ v2.0 "Quantum" (ver FukutsuZ_Manual_Corporativo_Quantum_v2.pdf)
+     — paleta y tipografía propias, independientes de las de BONDIA (--color-*) de
+     arriba. Prefijo fk- para que nada de Fukutsu herede o choque con los estilos de
+     Bondía. Modo azul oscuro: la app entera vive sobre la escala navy de abajo (antes
+     el navy era solo del sidebar y el resto de la UI era clara) — de más oscuro a más
+     claro: navy-oscuro (sidebar/topbar/superficies "hundidas") < navy (fondo de
+     página) < blue (tarjetas/paneles "elevados"). */
+  --fk-navy-oscuro: #071d38; /* Azul nocturno: navegación */
+  --fk-navy: #0c2546; /* Azul profundo: fondo principal */
+  --fk-blue: #174b82; /* Azul corporativo: estructura/tarjetas */
+  --fk-accion: #0878ff; /* Azul eléctrico: acción/hover */
+  --fk-cyan: #38bdf8; /* Azul acento: énfasis/foco */
+  --fk-boton-primario: #0062ce; /* CTA primario (manual: "texto blanco para mayor contraste") */
+  --fk-gray: rgba(255, 255, 255, 0.14); /* bordes/divisores sobre fondo oscuro */
+  --fk-bg: #f1f6fc; /* Fondo claro: reservado para documentos/impresión, no para la UI */
+  --fk-texto: #ffffff;
+  --fk-texto-muted: #93a5be;
+  /* Variantes "sobre fondo oscuro" del manual (más claras que las de fondo claro de
+     antes, ya que ahora los indicadores viven directamente sobre tarjetas navy). */
+  --fk-exito: #51dfab;
+  --fk-atencion: #ffd071;
+  --fk-critico: #ff858d;
+  --fk-en-curso: #79beff;
+  --fk-pendiente: #afc1d3;
+  /* Fondos translúcidos a tono para badges/semáforos (evita recalcular rgba() suelto
+     en cada regla — un solo lugar por color de estado). */
+  --fk-exito-fondo: rgba(81, 223, 171, 0.16);
+  --fk-atencion-fondo: rgba(255, 208, 113, 0.18);
+  --fk-critico-fondo: rgba(255, 133, 141, 0.16);
+  --fk-en-curso-fondo: rgba(121, 190, 255, 0.18);
+  --fk-pendiente-fondo: rgba(175, 193, 211, 0.16);
+  --fk-font-display: "Montserrat", sans-serif; /* marca y encabezados */
+  --fk-font-sans: "Inter", sans-serif; /* interfaz y contenidos */
+  --fk-font-mono: "DM Mono", monospace; /* indicadores y cifras (solo peso 500: la familia no trae 600/700) */
 }
 
 * {
@@ -1140,14 +1159,16 @@ tr:last-child td {
 .fk-shell {
   display: flex;
   min-height: 100vh;
-  background: var(--fk-bg);
+  background: var(--fk-navy);
+  color: var(--fk-texto);
   font-family: var(--fk-font-sans);
+  color-scheme: dark;
 }
 
 .fk-sidebar {
   width: 240px;
   flex-shrink: 0;
-  background: var(--fk-navy);
+  background: var(--fk-navy-oscuro);
   padding: 24px 14px;
   display: flex;
   flex-direction: column;
@@ -1164,6 +1185,7 @@ tr:last-child td {
 
 .fk-sidebar-brand-nombre {
   color: #fff;
+  font-family: var(--fk-font-display);
   font-weight: 700;
   font-size: 1.2rem;
   margin: 0;
@@ -1242,7 +1264,7 @@ tr:last-child td {
   margin: 0;
   font-size: 0.86rem;
   font-weight: 600;
-  color: var(--fk-navy);
+  color: var(--fk-texto);
 }
 
 .fk-topbar-rol {
@@ -1250,7 +1272,7 @@ tr:last-child td {
   padding: 2px 8px;
   border-radius: 999px;
   background: var(--fk-gray);
-  color: var(--fk-blue);
+  color: var(--fk-cyan);
   font-size: 0.7rem;
   font-weight: 600;
 }
@@ -1262,8 +1284,8 @@ tr:last-child td {
   padding: 7px 12px;
   border-radius: 8px;
   border: 1px solid var(--fk-gray);
-  background: #fff;
-  color: #64748b;
+  background: transparent;
+  color: var(--fk-texto);
   font-size: 0.82rem;
   font-weight: 600;
   cursor: pointer;
@@ -1271,19 +1293,20 @@ tr:last-child td {
 
 .fk-topbar-logout:hover {
   border-color: var(--fk-critico);
+  background: var(--fk-critico-fondo);
   color: var(--fk-critico);
 }
 
 .fk-titulo {
-  font-family: var(--fk-font-sans);
-  color: var(--fk-navy);
+  font-family: var(--fk-font-display);
+  color: var(--fk-texto);
   font-weight: 600;
   font-size: 1.5rem;
   margin: 0 0 4px;
 }
 
 .fk-subtitulo {
-  color: #64748b;
+  color: var(--fk-texto-muted);
   font-size: 0.92rem;
   margin: 0 0 20px;
 }
@@ -1293,8 +1316,8 @@ tr:last-child td {
   font-size: 0.95rem;
   font-weight: 500;
   font-style: italic;
-  color: var(--fk-blue);
-  background: var(--fk-bg);
+  color: var(--fk-texto);
+  background: var(--fk-navy-oscuro);
   border-left: 3px solid var(--fk-cyan);
   padding: 12px 16px;
   margin: 0 0 20px;
@@ -1302,7 +1325,7 @@ tr:last-child td {
 }
 
 .fk-card {
-  background: #fff;
+  background: var(--fk-blue);
   border: 1px solid var(--fk-gray);
   border-radius: 10px;
   padding: 20px;
@@ -1317,7 +1340,7 @@ tr:last-child td {
 }
 
 .fk-stat-tile {
-  background: #fff;
+  background: var(--fk-blue);
   border: 1px solid var(--fk-gray);
   border-top: 3px solid var(--fk-pendiente);
   border-radius: 8px;
@@ -1343,14 +1366,14 @@ tr:last-child td {
 .fk-stat-tile-valor {
   font-family: var(--fk-font-mono);
   font-size: 1.7rem;
-  font-weight: 700;
-  color: var(--fk-navy);
+  font-weight: 500;
+  color: var(--fk-texto);
   margin: 0 0 2px;
 }
 
 .fk-stat-tile-label {
   font-size: 0.78rem;
-  color: #64748b;
+  color: var(--fk-texto-muted);
   margin: 0;
 }
 
@@ -1388,18 +1411,18 @@ tr:last-child td {
   gap: 6px;
   font-size: 0.86rem;
   font-weight: 600;
-  color: var(--fk-navy);
+  color: var(--fk-texto);
   text-decoration: none;
 }
 
 .fk-avance-area-titulo:hover {
-  color: var(--fk-blue);
+  color: var(--fk-cyan);
 }
 
 .fk-avance-area-responsable {
   font-size: 0.76rem;
   font-weight: 500;
-  color: #64748b;
+  color: var(--fk-texto-muted);
 }
 
 .fk-gauges-fila {
@@ -1424,7 +1447,7 @@ tr:last-child td {
 }
 
 .fk-gauge-meta {
-  color: var(--fk-blue);
+  color: var(--fk-cyan);
   font-weight: 600;
 }
 
@@ -1434,7 +1457,7 @@ tr:last-child td {
 
 .fk-avance-area-acciones {
   font-size: 0.78rem;
-  color: #64748b;
+  color: var(--fk-texto-muted);
   margin: 0;
   white-space: nowrap;
 }
@@ -1453,15 +1476,15 @@ tr:last-child td {
 .fk-gauge-valor {
   font-family: var(--fk-font-mono);
   font-size: 1.15rem;
-  font-weight: 700;
-  color: var(--fk-navy);
+  font-weight: 500;
+  color: var(--fk-texto);
   margin: -6px 0 0;
   text-align: center;
 }
 
 .fk-gauge-etiqueta {
   font-size: 0.72rem;
-  color: #64748b;
+  color: var(--fk-texto-muted);
   margin: 2px 0 0;
   text-align: center;
   overflow-wrap: break-word;
@@ -1473,7 +1496,7 @@ tr:last-child td {
   gap: 6px;
   font-size: 0.72rem;
   font-weight: 600;
-  color: #64748b;
+  color: var(--fk-texto-muted);
   text-transform: uppercase;
   letter-spacing: 0.03em;
   margin: 0 0 6px;
@@ -1482,15 +1505,15 @@ tr:last-child td {
 .fk-kpi-valor {
   font-family: var(--fk-font-mono);
   font-size: 1.7rem;
-  font-weight: 700;
-  color: var(--fk-navy);
+  font-weight: 500;
+  color: var(--fk-texto);
   margin: 0 0 6px;
   line-height: 1.1;
 }
 
 .fk-kpi-meta {
   font-size: 0.78rem;
-  color: #64748b;
+  color: var(--fk-texto-muted);
   margin: 0 0 8px;
 }
 
@@ -1513,23 +1536,23 @@ tr:last-child td {
 }
 
 .fk-semaforo-verde {
-  background: #dcfce7;
-  color: #16a34a;
+  background: var(--fk-exito-fondo);
+  color: var(--fk-exito);
 }
 
 .fk-semaforo-amarillo {
-  background: #fef3c7;
-  color: #b45309;
+  background: var(--fk-atencion-fondo);
+  color: var(--fk-atencion);
 }
 
 .fk-semaforo-rojo {
-  background: #fee2e2;
-  color: #dc2626;
+  background: var(--fk-critico-fondo);
+  color: var(--fk-critico);
 }
 
 .fk-semaforo-gris {
-  background: #f1f5f9;
-  color: #64748b;
+  background: var(--fk-pendiente-fondo);
+  color: var(--fk-pendiente);
 }
 
 .fk-badge-estado {
@@ -1543,22 +1566,22 @@ tr:last-child td {
 }
 
 .fk-badge-estado-abierta {
-  background: #f1f5f9;
+  background: var(--fk-pendiente-fondo);
   color: var(--fk-pendiente);
 }
 
 .fk-badge-estado-en_curso {
-  background: #dbeafe;
+  background: var(--fk-en-curso-fondo);
   color: var(--fk-en-curso);
 }
 
 .fk-badge-estado-bloqueada {
-  background: #fef3c7;
+  background: var(--fk-atencion-fondo);
   color: var(--fk-atencion);
 }
 
 .fk-badge-estado-cerrada {
-  background: #dcfce7;
+  background: var(--fk-exito-fondo);
   color: var(--fk-exito);
 }
 
@@ -1570,7 +1593,7 @@ tr:last-child td {
   border-radius: 999px;
   font-size: 0.72rem;
   font-weight: 700;
-  background: #fee2e2;
+  background: var(--fk-critico-fondo);
   color: var(--fk-critico);
 }
 
@@ -1595,7 +1618,7 @@ tr:last-child td {
 }
 
 .fk-subtarea-completada {
-  color: #94a3b8;
+  color: var(--fk-texto-muted);
   text-decoration: line-through;
 }
 
@@ -1607,7 +1630,7 @@ tr:last-child td {
 .fk-subtarea-borrar {
   background: none;
   border: none;
-  color: #94a3b8;
+  color: var(--fk-texto-muted);
   font-size: 1.1rem;
   line-height: 1;
   cursor: pointer;
@@ -1619,13 +1642,13 @@ tr:last-child td {
 }
 
 .fk-modal {
-  background: #fff;
+  background: var(--fk-blue);
   border-radius: 12px;
   width: 100%;
   max-width: 640px;
   max-height: 88vh;
   overflow-y: auto;
-  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.3);
+  box-shadow: 0 20px 50px rgba(2, 8, 20, 0.55);
 }
 
 .fk-modal-header {
@@ -1637,27 +1660,27 @@ tr:last-child td {
   border-bottom: 1px solid var(--fk-gray);
   position: sticky;
   top: 0;
-  background: #fff;
+  background: var(--fk-blue);
 }
 
 .fk-modal-header h3 {
   margin: 0;
   font-size: 1.02rem;
-  color: var(--fk-navy);
+  color: var(--fk-texto);
 }
 
 .fk-modal-cerrar {
   background: none;
   border: none;
   cursor: pointer;
-  color: #94a3b8;
+  color: var(--fk-texto-muted);
   font-size: 1.3rem;
   line-height: 1;
   padding: 2px 6px;
 }
 
 .fk-modal-cerrar:hover {
-  color: var(--fk-navy);
+  color: var(--fk-texto);
 }
 
 .fk-modal-body {
@@ -1670,7 +1693,7 @@ tr:last-child td {
   align-items: center;
   gap: 8px;
   font-size: 0.85rem;
-  color: #475569;
+  color: var(--fk-texto-muted);
   margin-bottom: 14px;
   cursor: pointer;
 }
@@ -1688,11 +1711,11 @@ tr:last-child td {
 
 .fk-vista-toggle button {
   border: none;
-  background: #fff;
+  background: transparent;
   padding: 8px 14px;
   font-size: 0.82rem;
   font-weight: 600;
-  color: #64748b;
+  color: var(--fk-texto-muted);
   cursor: pointer;
 }
 
@@ -1706,7 +1729,7 @@ tr:last-child td {
   align-items: center;
   gap: 6px;
   font-size: 0.78rem;
-  color: #475569;
+  color: var(--fk-texto-muted);
   margin: 6px 0 0;
 }
 
@@ -1715,7 +1738,7 @@ tr:last-child td {
   align-items: center;
   gap: 6px;
   font-weight: 600;
-  color: var(--fk-navy);
+  color: var(--fk-texto);
   margin: 0 0 6px;
 }
 
@@ -1738,7 +1761,7 @@ tr:last-child td {
   display: flex;
   align-items: center;
   gap: 6px;
-  color: var(--fk-blue);
+  color: var(--fk-cyan);
   text-decoration: none;
   font-weight: 600;
 }
@@ -1748,7 +1771,7 @@ tr:last-child td {
 }
 
 .fk-acciones-por-equipo span {
-  color: #64748b;
+  color: var(--fk-texto-muted);
 }
 
 .fk-acciones-por-equipo .vencida {
@@ -1767,7 +1790,7 @@ tr:last-child td {
 }
 
 .fk-kanban-columna {
-  background: var(--fk-bg);
+  background: var(--fk-navy-oscuro);
   border: 1px solid var(--fk-gray);
   border-radius: 10px;
   padding: 10px;
@@ -1776,7 +1799,7 @@ tr:last-child td {
 }
 
 .fk-kanban-columna.drag-over {
-  background: #dceefd;
+  background: rgba(56, 189, 248, 0.14);
   border-color: var(--fk-cyan);
 }
 
@@ -1785,22 +1808,23 @@ tr:last-child td {
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.02em;
-  color: #64748b;
+  color: var(--fk-texto-muted);
   margin: 0 0 10px;
 }
 
 .fk-kanban-tarjeta {
-  background: #fff;
+  background: var(--fk-blue);
   border: 1px solid var(--fk-gray);
   border-radius: 8px;
   padding: 10px 12px;
   margin-bottom: 10px;
   cursor: grab;
-  transition: box-shadow 0.15s ease, transform 0.15s ease;
+  transition: box-shadow 0.15s ease, transform 0.15s ease, border-color 0.15s ease;
 }
 
 .fk-kanban-tarjeta:hover {
-  box-shadow: 0 4px 10px rgba(12, 37, 70, 0.1);
+  box-shadow: 0 4px 10px rgba(2, 8, 20, 0.4);
+  border-color: var(--fk-cyan);
 }
 
 .fk-kanban-tarjeta.dragging {
@@ -1812,16 +1836,17 @@ tr:last-child td {
   font-weight: 600;
   font-size: 0.85rem;
   margin: 0 0 4px;
+  color: var(--fk-texto);
 }
 
 .fk-kanban-tarjeta-meta {
   font-size: 0.74rem;
-  color: #64748b;
+  color: var(--fk-texto-muted);
   margin: 0;
 }
 
 .fk-reporte-gerencial {
-  background: #fff;
+  background: var(--fk-blue);
   border: 1px solid var(--fk-gray);
   border-left: 3px solid var(--fk-critico);
   border-radius: 10px;
@@ -1841,7 +1866,7 @@ tr:last-child td {
 
 .fk-reporte-subtitulo {
   font-size: 0.78rem;
-  color: #94a3b8;
+  color: var(--fk-texto-muted);
   margin: 0 0 12px;
 }
 
@@ -1849,7 +1874,7 @@ tr:last-child td {
   font-family: var(--fk-font-sans);
   font-size: 0.95rem;
   line-height: 1.65;
-  color: #334155;
+  color: var(--fk-texto);
   margin: 0;
 }
 
@@ -1877,7 +1902,7 @@ tr:last-child td {
   grid-template-columns: minmax(220px, 320px) 1fr;
   gap: 24px;
   align-items: center;
-  background: #fff;
+  background: var(--fk-blue);
   border: 1px solid var(--fk-gray);
   border-radius: 10px;
   padding: 18px 22px;
@@ -1909,7 +1934,7 @@ tr:last-child td {
 
 .fk-kpi-fecha-dato {
   font-size: 0.72rem;
-  color: #94a3b8;
+  color: var(--fk-texto-muted);
   font-style: italic;
   margin: 4px 0 0;
 }
@@ -1927,7 +1952,7 @@ tr:last-child td {
 }
 
 .fk-contador-item {
-  background: #fff;
+  background: var(--fk-blue);
   border: 1px solid var(--fk-gray);
   border-radius: 10px;
   padding: 14px 20px;
@@ -1937,8 +1962,8 @@ tr:last-child td {
 .fk-contador-valor {
   font-family: var(--fk-font-mono);
   font-size: 1.6rem;
-  font-weight: 700;
-  color: var(--fk-navy);
+  font-weight: 500;
+  color: var(--fk-texto);
   margin: 0;
   line-height: 1.1;
 }
@@ -1949,32 +1974,32 @@ tr:last-child td {
 
 .fk-contador-label {
   font-size: 0.78rem;
-  color: #64748b;
+  color: var(--fk-texto-muted);
   margin: 4px 0 0;
 }
 
 .fk-badge-estado-proyecto-en_plan {
-  background: #f1f5f9;
+  background: var(--fk-pendiente-fondo);
   color: var(--fk-pendiente);
 }
 
 .fk-badge-estado-proyecto-en_curso {
-  background: #dbeafe;
+  background: var(--fk-en-curso-fondo);
   color: var(--fk-en-curso);
 }
 
 .fk-badge-estado-proyecto-en_riesgo {
-  background: #fef3c7;
+  background: var(--fk-atencion-fondo);
   color: var(--fk-atencion);
 }
 
 .fk-badge-estado-proyecto-atrasado {
-  background: #fee2e2;
+  background: var(--fk-critico-fondo);
   color: var(--fk-critico);
 }
 
 .fk-badge-estado-proyecto-cerrado {
-  background: #dcfce7;
+  background: var(--fk-exito-fondo);
   color: var(--fk-exito);
 }
 
@@ -1989,7 +2014,7 @@ tr:last-child td {
   padding: 10px 6px;
   font-size: 0.88rem;
   font-weight: 600;
-  color: #64748b;
+  color: var(--fk-texto-muted);
   border: none;
   border-bottom: 2px solid transparent;
   background: none;
@@ -1998,12 +2023,12 @@ tr:last-child td {
 }
 
 .fk-tab:hover {
-  color: var(--fk-blue);
+  color: var(--fk-cyan);
 }
 
 .fk-tab.active {
-  color: var(--fk-blue);
-  border-bottom-color: var(--fk-blue);
+  color: var(--fk-cyan);
+  border-bottom-color: var(--fk-cyan);
 }
 
 .fk-tabla-ingreso input[type="number"] {
@@ -2035,7 +2060,7 @@ tr:last-child td {
   top: 0;
   transform: translateX(-50%);
   font-size: 0.68rem;
-  color: #94a3b8;
+  color: var(--fk-texto-muted);
   white-space: nowrap;
 }
 
@@ -2043,7 +2068,7 @@ tr:last-child td {
   display: flex;
   gap: 16px;
   font-size: 0.78rem;
-  color: #64748b;
+  color: var(--fk-texto-muted);
   margin-top: 6px;
 }
 
@@ -2083,20 +2108,20 @@ tr:last-child td {
 .fk-grafico-tabla th:first-child,
 .fk-grafico-tabla td:first-child {
   text-align: left;
-  color: #64748b;
+  color: var(--fk-texto-muted);
   font-weight: 600;
   position: sticky;
   left: 0;
-  background: #fff;
+  background: var(--fk-blue);
 }
 
 .fk-grafico-tabla th {
-  color: #94a3b8;
+  color: var(--fk-texto-muted);
   font-weight: 600;
 }
 
 .fk-grafico-tabla td {
-  color: var(--fk-navy);
+  color: var(--fk-texto);
 }
 
 .fk-grafico-ejecutivo {
@@ -2112,7 +2137,7 @@ tr:last-child td {
 
 .fk-grafico-var-titulo {
   font-size: 0.66rem;
-  color: #94a3b8;
+  color: var(--fk-texto-muted);
   text-transform: uppercase;
   letter-spacing: 0.02em;
   margin: 0 0 2px;
@@ -2129,11 +2154,11 @@ tr:last-child td {
 }
 
 .fk-var-sube {
-  color: #16a34a;
+  color: var(--fk-exito);
 }
 
 .fk-var-baja {
-  color: #dc2626;
+  color: var(--fk-critico);
 }
 
 /* Tooltip único del gráfico ejecutivo (ver GraficoTendenciaIndicador): reemplaza los
@@ -2144,7 +2169,8 @@ tr:last-child td {
   top: -4px;
   transform: translate(-50%, -100%);
   z-index: 5;
-  background: var(--fk-navy);
+  background: var(--fk-navy-oscuro);
+  border: 1px solid var(--fk-gray);
   color: #fff;
   border-radius: 8px;
   padding: 8px 12px;
@@ -2152,7 +2178,7 @@ tr:last-child td {
   line-height: 1.5;
   white-space: nowrap;
   pointer-events: none;
-  box-shadow: 0 6px 16px rgba(12, 37, 70, 0.25);
+  box-shadow: 0 6px 16px rgba(2, 8, 20, 0.45);
 }
 
 .fk-grafico-tooltip p {
@@ -2185,6 +2211,48 @@ tr:last-child td {
   gap: 4px;
   font-size: 0.68rem;
   color: #cbd5e1;
+}
+
+/* Algunas pantallas de administración (Usuarios, Catálogo de indicadores) todavía usan
+   el <table>/.card compartido con Bondía (sin prefijo fk-) en vez de componentes
+   propios — se oscurecen acá, acotado a .fk-shell, sin tocar su versión clara en
+   Bondía. */
+.fk-shell .card {
+  background: var(--fk-blue);
+  box-shadow: none;
+  border: 1px solid var(--fk-gray);
+}
+
+.fk-shell th {
+  background: var(--fk-navy-oscuro);
+  color: var(--fk-texto-muted);
+}
+
+.fk-shell td {
+  color: var(--fk-texto);
+  border-bottom-color: var(--fk-gray);
+}
+
+.fk-shell .btn-secondary {
+  background: var(--fk-gray);
+  color: var(--fk-texto);
+}
+
+.fk-shell .btn-secondary:hover {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.fk-shell .btn-danger {
+  background: var(--fk-critico-fondo);
+  color: var(--fk-critico);
+}
+
+.fk-shell .btn-danger:hover {
+  background: rgba(255, 133, 141, 0.26);
+}
+
+.fk-shell .field label {
+  color: var(--fk-texto-muted);
 }
 
 @media (max-width: 860px) {

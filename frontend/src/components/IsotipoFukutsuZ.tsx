@@ -1,37 +1,54 @@
-// Isotipo corporativo FukutsuZ (ver FukutsuZ_Manual_Corporativo.pdf, pág. 3-4: "Sistema
-// de logotipo" / "Isotipo y normas de uso"). Es la versión plana de la Z geométrica —no
-// la variante circular con degradado de la pág. 13, que el propio manual señala como
-// referencia conceptual, no como versión recomendada para producción.
+import { useId } from "react";
+
+// Isotipo corporativo FukutsuZ (ver FukutsuZ_Manual_Corporativo_Quantum_v2.pdf, pág.
+// 3-4 y 13: la Z geométrica "en capas", partida en dos tonos de azul para el efecto
+// facetado del manual v2.0 — sin degradados ni sombras (el manual pide evitarlos),
+// solo dos bloques de color plano sobre la misma geometría. Sobre fondo claro (p. ej.
+// la tarjeta de login, que se mantiene clara) el manual simplifica a un solo tono.
 interface IsotipoFukutsuZProps {
   size?: number;
   tono?: "cyan-sobre-navy" | "navy-sobre-claro";
 }
 
-const PLACA_BG: Record<NonNullable<IsotipoFukutsuZProps["tono"]>, string> = {
-  "cyan-sobre-navy": "var(--fk-blue)",
-  "navy-sobre-claro": "var(--fk-bg)",
-};
-
-const Z_COLOR: Record<NonNullable<IsotipoFukutsuZProps["tono"]>, string> = {
-  "cyan-sobre-navy": "var(--fk-cyan)",
-  "navy-sobre-claro": "var(--fk-navy)",
-};
+const Z_PATH = "M6 5.5h12l-10 13h11";
 
 export function IsotipoFukutsuZ({ size = 28, tono = "cyan-sobre-navy" }: IsotipoFukutsuZProps) {
+  const id = useId();
+  const placaBg = tono === "cyan-sobre-navy" ? "var(--fk-blue)" : "var(--fk-bg)";
+
   return (
-    <span
-      className="fk-isotipo"
-      style={{ width: size, height: size, background: PLACA_BG[tono] }}
-      aria-hidden="true"
-    >
+    <span className="fk-isotipo" style={{ width: size, height: size, background: placaBg }} aria-hidden="true">
       <svg width={size * 0.58} height={size * 0.58} viewBox="0 0 24 24" fill="none">
-        <path
-          d="M6 5.5h12l-10 13h11"
-          stroke={Z_COLOR[tono]}
-          strokeWidth={3.2}
-          strokeLinecap="square"
-          strokeLinejoin="miter"
-        />
+        {tono === "navy-sobre-claro" ? (
+          <path d={Z_PATH} stroke="var(--fk-navy)" strokeWidth={3.2} strokeLinecap="square" strokeLinejoin="miter" />
+        ) : (
+          <>
+            <defs>
+              <clipPath id={`${id}-sup`}>
+                <rect x="0" y="0" width="24" height="12" />
+              </clipPath>
+              <clipPath id={`${id}-inf`}>
+                <rect x="0" y="12" width="24" height="12" />
+              </clipPath>
+            </defs>
+            <path
+              d={Z_PATH}
+              stroke="var(--fk-accion)"
+              strokeWidth={3.2}
+              strokeLinecap="square"
+              strokeLinejoin="miter"
+              clipPath={`url(#${id}-sup)`}
+            />
+            <path
+              d={Z_PATH}
+              stroke="var(--fk-cyan)"
+              strokeWidth={3.2}
+              strokeLinecap="square"
+              strokeLinejoin="miter"
+              clipPath={`url(#${id}-inf)`}
+            />
+          </>
+        )}
       </svg>
     </span>
   );

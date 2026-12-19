@@ -148,7 +148,7 @@ export default function Administracion() {
         <h2 className="fk-titulo" style={{ marginBottom: 0 }}>
           Administración de usuarios
         </h2>
-        <button className="btn" style={{ background: "#174B82", color: "#fff" }} onClick={() => (mostrarForm ? cancelar() : setMostrarForm(true))}>
+        <button className="btn" style={{ background: "#0062CE", color: "#fff" }} onClick={() => (mostrarForm ? cancelar() : setMostrarForm(true))}>
           {mostrarForm ? "Cancelar" : "+ Nuevo usuario"}
         </button>
       </div>
@@ -236,7 +236,7 @@ export default function Administracion() {
             )}
 
             <div className="field" style={{ marginTop: 16 }}>
-              <button type="submit" className="btn" style={{ background: "#174B82", color: "#fff" }}>
+              <button type="submit" className="btn" style={{ background: "#0062CE", color: "#fff" }}>
                 {editandoId ? "Guardar cambios" : "Crear usuario"}
               </button>
             </div>
@@ -272,8 +272,8 @@ export default function Administracion() {
                   <td>{u.accesos.map((a) => a.app).join(", ") || "—"}</td>
                   <td>{u.areasRoles.map((a) => AREAS_LABEL[a.area]).join(", ") || "—"}</td>
                   <td>
-                    <span style={{ color: u.activo ? "#16a34a" : "#dc2626", fontWeight: 600 }}>{u.activo ? "Activo" : "Inactivo"}</span>
-                    {u.debeCambiarPassword && <div style={{ fontSize: 12, color: "#94a3b8" }}>cambio pendiente</div>}
+                    <span style={{ color: u.activo ? "var(--fk-exito)" : "var(--fk-critico)", fontWeight: 600 }}>{u.activo ? "Activo" : "Inactivo"}</span>
+                    {u.debeCambiarPassword && <div style={{ fontSize: 12, color: "var(--fk-texto-muted)" }}>cambio pendiente</div>}
                   </td>
                   <td className="gap-sm">
                     <button className="btn btn-secondary" onClick={() => editar(u)}>

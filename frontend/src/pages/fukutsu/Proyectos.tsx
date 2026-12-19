@@ -293,7 +293,7 @@ export default function Proyectos() {
           </p>
         </div>
         {esAdmin && (
-          <button className="btn" style={{ background: "#174B82", color: "#fff" }} onClick={() => (mostrarForm ? cancelar() : setMostrarForm(true))}>
+          <button className="btn" style={{ background: "#0062CE", color: "#fff" }} onClick={() => (mostrarForm ? cancelar() : setMostrarForm(true))}>
             {mostrarForm ? "Cancelar" : "+ Nuevo proyecto"}
           </button>
         )}
@@ -361,7 +361,7 @@ export default function Proyectos() {
             </div>
           </div>
           <div className="field" style={{ marginTop: 16 }}>
-            <button type="submit" className="btn" style={{ background: "#174B82", color: "#fff" }} disabled={form.areas.length === 0}>
+            <button type="submit" className="btn" style={{ background: "#0062CE", color: "#fff" }} disabled={form.areas.length === 0}>
               {editandoId ? "Guardar cambios" : "Crear proyecto"}
             </button>
           </div>

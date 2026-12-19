@@ -178,7 +178,7 @@ export default function CatalogoIndicadores() {
         <h2 className="fk-titulo" style={{ marginBottom: 0 }}>
           Catálogo de indicadores
         </h2>
-        <button className="btn" style={{ background: "#174B82", color: "#fff" }} onClick={() => (mostrarForm ? cancelar() : setMostrarForm(true))}>
+        <button className="btn" style={{ background: "#0062CE", color: "#fff" }} onClick={() => (mostrarForm ? cancelar() : setMostrarForm(true))}>
           {mostrarForm ? "Cancelar" : "+ Nuevo indicador"}
         </button>
       </div>
@@ -259,7 +259,7 @@ export default function CatalogoIndicadores() {
               </div>
             </div>
             <div className="field" style={{ marginTop: 16 }}>
-              <button type="submit" className="btn" style={{ background: "#174B82", color: "#fff" }}>
+              <button type="submit" className="btn" style={{ background: "#0062CE", color: "#fff" }}>
                 {editandoId ? "Guardar cambios" : "Crear indicador"}
               </button>
             </div>
@@ -301,7 +301,7 @@ export default function CatalogoIndicadores() {
                     {ind.umbralVerde}% / {ind.umbralAmarillo}%
                   </td>
                   <td>
-                    <span style={{ color: ind.activo ? "#16a34a" : "#dc2626", fontWeight: 600 }}>{ind.activo ? "Activo" : "Inactivo"}</span>
+                    <span style={{ color: ind.activo ? "var(--fk-exito)" : "var(--fk-critico)", fontWeight: 600 }}>{ind.activo ? "Activo" : "Inactivo"}</span>
                   </td>
                   <td className="gap-sm">
                     <button className="btn btn-secondary" onClick={() => editar(ind)}>
@@ -354,7 +354,7 @@ export default function CatalogoIndicadores() {
                           </div>
                           <button
                             className="btn"
-                            style={{ background: "#174B82", color: "#fff" }}
+                            style={{ background: "#0062CE", color: "#fff" }}
                             disabled={guardandoMetaAnual}
                             onClick={() => guardarMetaAnual(ind)}
                           >

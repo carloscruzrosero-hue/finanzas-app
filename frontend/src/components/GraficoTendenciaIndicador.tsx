@@ -18,10 +18,10 @@ interface Props {
 // Mismos colores que el semáforo del resto de la app (.fk-semaforo-*) — el estado de
 // cumplimiento es un color de "status", reservado, no una paleta categórica nueva.
 const COLOR_SEMAFORO: Record<Semaforo, string> = {
-  verde: "#16a34a",
-  amarillo: "#b45309",
-  rojo: "#dc2626",
-  gris: "#cbd5e1",
+  verde: "var(--fk-exito)",
+  amarillo: "var(--fk-atencion)",
+  rojo: "var(--fk-critico)",
+  gris: "var(--fk-pendiente)",
 };
 
 // Formato ejecutivo: arriba la variación interanual (mismo mes, año anterior) como
@@ -111,12 +111,12 @@ export function GraficoTendenciaIndicador({ valores, unidad, direccion, metaDefe
           <p className="fk-grafico-var-titulo">Variación interanual (mismo mes, año anterior)</p>
           <div className="fk-grafico-var-cuerpo">
             <svg viewBox={`0 0 ${ANCHO} ${ALTO_VAR}`} preserveAspectRatio="none" className="fk-grafico-var-svg" role="img" aria-label="Variación interanual por mes">
-              <line x1={0} y1={baseYVar} x2={ANCHO} y2={baseYVar} stroke="#e2e8f0" strokeWidth={0.4} />
-              {hoverIdx !== null && <line x1={xCentro(hoverIdx)} y1={0} x2={xCentro(hoverIdx)} y2={ALTO_VAR} stroke="#38bdf8" strokeWidth={0.4} strokeDasharray="1.5,1.5" />}
+              <line x1={0} y1={baseYVar} x2={ANCHO} y2={baseYVar} stroke="var(--fk-gray)" strokeWidth={0.4} />
+              {hoverIdx !== null && <line x1={xCentro(hoverIdx)} y1={0} x2={xCentro(hoverIdx)} y2={ALTO_VAR} stroke="var(--fk-cyan)" strokeWidth={0.4} strokeDasharray="1.5,1.5" />}
               {variaciones.map(({ i, pctCambio, mejora }) => {
                 const x = xCentro(i);
                 const y = escalaYVar(pctCambio);
-                const color = mejora ? "#16a34a" : "#dc2626";
+                const color = mejora ? "var(--fk-exito)" : "var(--fk-critico)";
                 const activo = hoverIdx === i;
                 return (
                   <g key={i} onMouseEnter={() => setHoverIdx(i)} style={{ cursor: "pointer" }}>
@@ -168,15 +168,15 @@ export function GraficoTendenciaIndicador({ valores, unidad, direccion, metaDefe
         >
           <defs>
             <linearGradient id={idGradiente} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.28" />
-              <stop offset="100%" stopColor="#38bdf8" stopOpacity="0" />
+              <stop offset="0%" stopColor="var(--fk-cyan)" stopOpacity="0.28" />
+              <stop offset="100%" stopColor="var(--fk-cyan)" stopOpacity="0" />
             </linearGradient>
           </defs>
-          <line x1={0} y1={baseY} x2={ANCHO} y2={baseY} stroke="#e2e8f0" strokeWidth={0.3} />
-          {hoverIdx !== null && <line x1={xCentro(hoverIdx)} y1={0} x2={xCentro(hoverIdx)} y2={ALTO_BARRAS} stroke="#38bdf8" strokeWidth={0.4} strokeDasharray="1.5,1.5" />}
+          <line x1={0} y1={baseY} x2={ANCHO} y2={baseY} stroke="var(--fk-gray)" strokeWidth={0.3} />
+          {hoverIdx !== null && <line x1={xCentro(hoverIdx)} y1={0} x2={xCentro(hoverIdx)} y2={ALTO_BARRAS} stroke="var(--fk-cyan)" strokeWidth={0.4} strokeDasharray="1.5,1.5" />}
           {areaRelleno && <polygon points={areaRelleno} fill={`url(#${idGradiente})`} stroke="none" />}
-          <polyline points={puntosMeta} fill="none" stroke="#174b82" strokeWidth={0.9} strokeDasharray="2.4,1.6" />
-          <polyline points={puntosReal} fill="none" stroke="#38bdf8" strokeWidth={1.1} />
+          <polyline points={puntosMeta} fill="none" stroke="var(--fk-atencion)" strokeWidth={0.9} strokeDasharray="2.4,1.6" />
+          <polyline points={puntosReal} fill="none" stroke="var(--fk-cyan)" strokeWidth={1.1} />
           {valores.map((v, i) =>
             v.real !== null ? (
               <g key={`punto-${i}`} onMouseEnter={() => setHoverIdx(i)} style={{ cursor: "pointer" }}>
@@ -214,7 +214,7 @@ export function GraficoTendenciaIndicador({ valores, unidad, direccion, metaDefe
             <i style={{ background: COLOR_SEMAFORO.rojo }} /> Crítico
           </span>
           <span>
-            <i style={{ background: "#174b82", borderRadius: 0, height: 2, marginTop: 4 }} /> Meta
+            <i style={{ background: "var(--fk-atencion)", borderRadius: 0, height: 2, marginTop: 4 }} /> Meta
           </span>
         </div>
       </div>

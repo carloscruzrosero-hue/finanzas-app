@@ -45,7 +45,7 @@ export default function LoginFukutsu() {
           <button
             type="submit"
             className="btn"
-            style={{ background: "#174B82", color: "#fff", justifyContent: "center", padding: 11 }}
+            style={{ background: "#0062CE", color: "#fff", justifyContent: "center", padding: 11 }}
             disabled={estado !== "inactivo"}
           >
             {TEXTO_BOTON_LOGIN[estado]}

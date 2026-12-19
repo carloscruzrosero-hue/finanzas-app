@@ -55,10 +55,10 @@ export function GaugeOdometro({ pct, semaforo, valorTexto, etiqueta, size = 112 
           y2={CENTRO_Y - RADIO + 8}
           strokeWidth={2.5}
           strokeLinecap="round"
-          style={{ stroke: pct === null ? COLOR_SEMAFORO.gris : "var(--fk-navy)" }}
+          style={{ stroke: pct === null ? COLOR_SEMAFORO.gris : "var(--fk-texto)" }}
           transform={`rotate(${anguloAguja} ${CENTRO_X} ${CENTRO_Y})`}
         />
-        <circle cx={CENTRO_X} cy={CENTRO_Y} r={4} style={{ fill: pct === null ? COLOR_SEMAFORO.gris : "var(--fk-navy)" }} />
+        <circle cx={CENTRO_X} cy={CENTRO_Y} r={4} style={{ fill: pct === null ? COLOR_SEMAFORO.gris : "var(--fk-texto)" }} />
       </svg>
       <p className="fk-gauge-valor">{valorTexto}</p>
       {etiqueta && <p className="fk-gauge-etiqueta">{etiqueta}</p>}

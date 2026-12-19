@@ -272,7 +272,7 @@ export function AccionesPendientesPanel({ area, indicadores, puedeEditar }: { ar
             </button>
           </div>
           {puedeEditar && (
-            <button className="btn" style={{ background: "#174B82", color: "#fff" }} onClick={() => (mostrarForm ? cancelar() : setMostrarForm(true))}>
+            <button className="btn" style={{ background: "#0062CE", color: "#fff" }} onClick={() => (mostrarForm ? cancelar() : setMostrarForm(true))}>
               {mostrarForm ? "Cancelar" : "+ Nueva acción"}
             </button>
           )}
@@ -336,7 +336,7 @@ export function AccionesPendientesPanel({ area, indicadores, puedeEditar }: { ar
             </div>
           </div>
           <div className="field" style={{ marginTop: 16 }}>
-            <button type="submit" className="btn" style={{ background: "#174B82", color: "#fff" }}>
+            <button type="submit" className="btn" style={{ background: "#0062CE", color: "#fff" }}>
               {editandoId ? "Guardar cambios" : "Crear acción"}
             </button>
           </div>
