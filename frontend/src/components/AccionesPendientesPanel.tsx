@@ -240,6 +240,25 @@ export function AccionesPendientesPanel({
     }
   }
 
+  async function eliminarAccion(accion: Action) {
+    const detalle =
+      accion.subtareas.length > 0 || accion.comentarios.length > 0
+        ? ` También se eliminarán sus ${accion.subtareas.length} subtarea(s) y ${accion.comentarios.length} comentario(s).`
+        : "";
+    if (!window.confirm(`¿Eliminar la acción "${accion.titulo}"? Esta acción no se puede deshacer.${detalle}`)) return;
+    setError("");
+    setExito("");
+    try {
+      await api.delete(`/acciones/${accion.id}`);
+      if (detalleId === accion.id) cerrarDetalle();
+      if (editandoId === accion.id) cancelar();
+      setExito("Acción eliminada.");
+      cargar();
+    } catch (err) {
+      setError(mensajeError(err));
+    }
+  }
+
   function editarSubtarea(s: ActionSubtask) {
     setSubtareaEnEdicion({ id: s.id, titulo: s.titulo, fecha: s.fecha ? isoAFechaInput(s.fecha) : "" });
   }
@@ -653,6 +672,15 @@ export function AccionesPendientesPanel({
                 <button type="button" className="btn btn-secondary" onClick={cancelar}>
                   Cancelar
                 </button>
+                {editandoId !== null &&
+                  (() => {
+                    const accionEditada = acciones.find((a) => a.id === editandoId);
+                    return accionEditada ? (
+                      <button type="button" className="btn btn-danger" style={{ marginLeft: "auto" }} onClick={() => eliminarAccion(accionEditada)}>
+                        Eliminar acción
+                      </button>
+                    ) : null;
+                  })()}
               </div>
             </form>
           </div>
@@ -705,6 +733,11 @@ export function AccionesPendientesPanel({
               {puedeEditar && (
                 <button className="btn btn-secondary" onClick={() => editar(accion)}>
                   Editar
+                </button>
+              )}
+              {puedeEditar && (
+                <button className="btn btn-danger" onClick={() => eliminarAccion(accion)}>
+                  Eliminar
                 </button>
               )}
               <button className="btn btn-secondary" onClick={() => abrirDetalle(accion.id)}>
@@ -792,6 +825,11 @@ export function AccionesPendientesPanel({
                     }}
                   >
                     Editar acción
+                  </button>
+                )}
+                {puedeEditar && (
+                  <button type="button" className="btn btn-danger" onClick={() => eliminarAccion(detalleAccion)}>
+                    Eliminar
                   </button>
                 )}
                 <button type="button" className="fk-modal-cerrar" title="Cerrar" onClick={cerrarDetalle}>

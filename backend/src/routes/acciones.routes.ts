@@ -59,12 +59,13 @@ function parsearDependencias(texto: string | null): Dependencia[] {
   return [{ persona: texto.trim(), area: "" }];
 }
 
-// Responsable: debe ser un usuario activo con acceso a Fukutsu (se elige de una lista en
-// el frontend). Se sigue guardando el nombre (Action.responsable es texto) para no migrar
-// la BD ni romper los filtros por responsable que ya existen.
+// Responsable: debe ser un usuario activo registrado en el sistema (se elige de una lista
+// en el frontend). No se exige acceso a Fukutsu: se pueden asignar acciones a personas que
+// no entran a la app. Se sigue guardando el nombre (Action.responsable es texto) para no
+// migrar la BD ni romper los filtros por responsable que ya existen.
 async function usuariosResponsables() {
   return prisma.user.findMany({
-    where: { activo: true, accesos: { some: { app: "FUKUTSU" } } },
+    where: { activo: true },
     select: { id: true, nombre: true },
     orderBy: { nombre: "asc" },
   });
@@ -208,6 +209,42 @@ router.put("/:id", async (req, res, next) => {
     });
 
     res.json(conVencida(actualizada));
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Eliminar una acción creada por error o duplicada. Subtareas y comentarios se borran en
+// cascada (onDelete: Cascade en schema.prisma); queda registro en la auditoría con los
+// datos principales de la acción eliminada.
+router.delete("/:id", async (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+    const existente = await prisma.action.findUnique({ where: { id }, include: { subtareas: true, comentarios: true } });
+    if (!existente) return res.status(404).json({ error: "Acción no encontrada." });
+    if (!puedeEditarArea(req.usuario!, existente.area as Area)) {
+      return res.status(403).json({ error: "No tiene permisos para eliminar acciones de esta área." });
+    }
+
+    await prisma.action.delete({ where: { id } });
+
+    await registrarAuditoria({
+      actorUserId: req.usuario!.id,
+      actorNombre: req.usuario!.nombre,
+      accion: "ELIMINAR",
+      entidad: "Action",
+      entidadId: id,
+      valorAnterior: {
+        titulo: existente.titulo,
+        area: existente.area,
+        responsable: existente.responsable,
+        estado: existente.estado,
+        subtareas: existente.subtareas.length,
+        comentarios: existente.comentarios.length,
+      },
+    });
+
+    res.status(204).end();
   } catch (err) {
     next(err);
   }
