@@ -86,6 +86,23 @@ export interface ActionComment {
   fecha: string;
 }
 
+// De quién depende una acción: persona + área (texto libre, puede ser un área fuera de
+// Fukutsu). Una acción creada antes de este formato puede traer área vacía con el texto
+// original en persona (ver parsearDependencias en acciones.routes.ts).
+export interface DependenciaAccion {
+  persona: string;
+  area: string;
+}
+
+export function textoDependencia(d: DependenciaAccion): string {
+  return d.area ? `${d.persona} (${d.area})` : d.persona;
+}
+
+export interface UsuarioResponsable {
+  id: number;
+  nombre: string;
+}
+
 export interface ActionSubtask {
   id: number;
   actionId: number;
@@ -107,7 +124,7 @@ export interface Action {
   fechaCompromiso: string | null;
   estado: EstadoAccion;
   pctAvance: number;
-  dependencias: string | null;
+  dependencias: DependenciaAccion[];
   createdAt: string;
   updatedAt: string;
   comentarios: ActionComment[];

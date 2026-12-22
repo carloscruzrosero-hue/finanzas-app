@@ -2289,3 +2289,51 @@ tr:last-child td {
     gap: 10px;
   }
 }
+
+/* ---- Acciones pendientes: modal más ancho, edición de subtareas y filas de dependencia ---- */
+.fk-modal-ancho {
+  max-width: 760px;
+}
+
+.fk-subtarea-edicion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+}
+
+.fk-subtarea-edicion input:first-child {
+  min-width: 160px;
+}
+
+.fk-subtarea-accion {
+  background: none;
+  border: none;
+  color: var(--fk-cyan);
+  font-size: 0.78rem;
+  cursor: pointer;
+  padding: 2px 4px;
+}
+
+.fk-subtarea-accion:hover {
+  text-decoration: underline;
+}
+
+.fk-dependencia-fila {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+@media (max-width: 560px) {
+  .fk-dependencia-fila {
+    grid-template-columns: 1fr auto;
+  }
+
+  .fk-dependencia-fila input:nth-child(2) {
+    grid-column: 1;
+  }
+}

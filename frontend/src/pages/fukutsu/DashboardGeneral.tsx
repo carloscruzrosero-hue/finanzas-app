@@ -5,7 +5,7 @@ import { Alerta } from "../../components/Alerta";
 import { IconoDependencia } from "../../components/IconosFukutsu";
 import { COLOR_SEMAFORO, GaugeOdometro } from "../../components/GaugeOdometro";
 import { ICONO_AREA } from "../../utils/iconosFukutsu";
-import { AREAS, AREAS_LABEL, ESTADOS_ACCION_ABIERTOS, ESTADOS_PROYECTO_EN_RIESGO, ESTADOS_PROYECTO_LABEL } from "../../types/fukutsu";
+import { AREAS, AREAS_LABEL, ESTADOS_ACCION_ABIERTOS, ESTADOS_PROYECTO_EN_RIESGO, ESTADOS_PROYECTO_LABEL, textoDependencia } from "../../types/fukutsu";
 import type { Action, Area, Indicator, IndicatorValue, Project } from "../../types/fukutsu";
 import { nombreMes } from "../../utils/formato";
 import { calcularPctAvance, calcularSemaforo, formatoIndicador, valorDelMes } from "../../utils/indicadores";
@@ -106,7 +106,7 @@ export default function DashboardGeneral() {
 
   const dependenciasPorArea = AREAS.map((area) => ({
     area,
-    acciones: acciones.filter((a) => a.area === area && a.dependencias && a.dependencias.trim() !== ""),
+    acciones: acciones.filter((a) => a.area === area && a.dependencias.length > 0),
   })).filter((g) => g.acciones.length > 0);
 
   return (
@@ -256,7 +256,7 @@ export default function DashboardGeneral() {
                   <div key={a.id} className="fk-dependencia-linea" style={{ marginLeft: 22 }}>
                     <IconoDependencia size={14} />
                     <span>
-                      <strong>{a.titulo}</strong> ({a.responsable}) — {a.dependencias}
+                      <strong>{a.titulo}</strong> ({a.responsable}) — {a.dependencias.map(textoDependencia).join(", ")}
                     </span>
                   </div>
                 ))}

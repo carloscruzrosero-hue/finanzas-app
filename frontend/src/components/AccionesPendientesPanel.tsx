@@ -3,8 +3,16 @@ import type { DragEvent, FormEvent } from "react";
 import { api, mensajeError } from "../services/api";
 import { Alerta } from "./Alerta";
 import { IconoDependencia } from "./IconosFukutsu";
-import { ESTADOS_ACCION, ESTADOS_ACCION_LABEL } from "../types/fukutsu";
-import type { Action, Area, EstadoAccion, Indicator } from "../types/fukutsu";
+import { AREAS, AREAS_LABEL, ESTADOS_ACCION, ESTADOS_ACCION_LABEL } from "../types/fukutsu";
+import type {
+  Action,
+  ActionSubtask,
+  Area,
+  DependenciaAccion,
+  EstadoAccion,
+  Indicator,
+  UsuarioResponsable,
+} from "../types/fukutsu";
 import { fechaInputAIso, formatoFecha, isoAFechaInput } from "../utils/formato";
 
 interface FormularioAccion {
@@ -15,7 +23,13 @@ interface FormularioAccion {
   fechaCompromiso: string;
   estado: EstadoAccion;
   pctAvance: string;
-  dependencias: string;
+  dependencias: DependenciaAccion[];
+}
+
+interface SubtareaEnEdicion {
+  id: number;
+  titulo: string;
+  fecha: string;
 }
 
 const FORM_VACIO: FormularioAccion = {
@@ -26,21 +40,50 @@ const FORM_VACIO: FormularioAccion = {
   fechaCompromiso: "",
   estado: "ABIERTA",
   pctAvance: "0",
-  dependencias: "",
+  dependencias: [],
 };
+
+const DEPENDENCIA_VACIA: DependenciaAccion = { persona: "", area: "" };
+
+function ListaDependencias({ dependencias }: { dependencias: DependenciaAccion[] }) {
+  return (
+    <>
+      {dependencias.map((d, i) => (
+        <p className="fk-dependencia-linea" key={i}>
+          <IconoDependencia size={14} />
+          <span>
+            Depende de <strong>{d.persona}</strong>
+            {d.area && <> · {d.area}</>}
+          </span>
+        </p>
+      ))}
+    </>
+  );
+}
 
 function fechaOTexto(fecha: string | null): string {
   return fecha ? formatoFecha(fecha) : "Sin fecha";
 }
 
-export function AccionesPendientesPanel({ area, indicadores, puedeEditar }: { area: Area; indicadores: Indicator[]; puedeEditar: boolean }) {
+export function AccionesPendientesPanel({
+  area,
+  indicadores,
+  puedeEditar,
+}: {
+  area: Area;
+  indicadores: Indicator[];
+  puedeEditar: boolean;
+}) {
   const [acciones, setAcciones] = useState<Action[]>([]);
   const [form, setForm] = useState<FormularioAccion>(FORM_VACIO);
   const [editandoId, setEditandoId] = useState<number | null>(null);
   const [mostrarForm, setMostrarForm] = useState(false);
   const [filtroEstado, setFiltroEstado] = useState("");
   const [filtroResponsable, setFiltroResponsable] = useState("");
-  const [expandidoId, setExpandidoId] = useState<number | null>(null);
+  const [detalleId, setDetalleId] = useState<number | null>(null);
+  const [responsables, setResponsables] = useState<UsuarioResponsable[]>([]);
+  const [subtareaEnEdicion, setSubtareaEnEdicion] = useState<SubtareaEnEdicion | null>(null);
+  const [guardandoSubtarea, setGuardandoSubtarea] = useState(false);
   const [nuevoComentario, setNuevoComentario] = useState("");
   const [nuevaSubtareaTitulo, setNuevaSubtareaTitulo] = useState("");
   const [nuevaSubtareaFecha, setNuevaSubtareaFecha] = useState("");
@@ -53,12 +96,46 @@ export function AccionesPendientesPanel({ area, indicadores, puedeEditar }: { ar
 
   function cargar() {
     api
-      .get<Action[]>("/acciones", { params: { area, estado: filtroEstado || undefined, responsable: filtroResponsable || undefined } })
+      .get<Action[]>("/acciones", {
+        params: { area, estado: filtroEstado || undefined, responsable: filtroResponsable || undefined },
+      })
       .then((res) => setAcciones(res.data))
       .catch((err) => setError(mensajeError(err)));
   }
 
   useEffect(cargar, [area, filtroEstado, filtroResponsable]);
+
+  useEffect(() => {
+    api
+      .get<UsuarioResponsable[]>("/acciones/responsables")
+      .then((res) => setResponsables(res.data))
+      .catch((err) => setError(mensajeError(err)));
+  }, []);
+
+  // Cerrar con Escape el modal que esté abierto (detalle o formulario).
+  useEffect(() => {
+    if (detalleId === null && !mostrarForm) return;
+    function alPresionar(e: KeyboardEvent) {
+      if (e.key !== "Escape") return;
+      if (detalleId !== null) cerrarDetalle();
+      else cancelar();
+    }
+    window.addEventListener("keydown", alPresionar);
+    return () => window.removeEventListener("keydown", alPresionar);
+  });
+
+  function abrirDetalle(accionId: number) {
+    setNuevoComentario("");
+    setNuevaSubtareaTitulo("");
+    setNuevaSubtareaFecha("");
+    setSubtareaEnEdicion(null);
+    setDetalleId(accionId);
+  }
+
+  function cerrarDetalle() {
+    setDetalleId(null);
+    setSubtareaEnEdicion(null);
+  }
 
   function editar(accion: Action) {
     setEditandoId(accion.id);
@@ -70,7 +147,7 @@ export function AccionesPendientesPanel({ area, indicadores, puedeEditar }: { ar
       fechaCompromiso: accion.fechaCompromiso ? isoAFechaInput(accion.fechaCompromiso) : "",
       estado: accion.estado,
       pctAvance: String(accion.pctAvance),
-      dependencias: accion.dependencias ?? "",
+      dependencias: accion.dependencias.map((d) => ({ ...d })),
     });
     setMostrarForm(true);
   }
@@ -85,6 +162,15 @@ export function AccionesPendientesPanel({ area, indicadores, puedeEditar }: { ar
     e.preventDefault();
     setError("");
     setExito("");
+    // Filas totalmente vacías se ignoran (el usuario agregó una y no la usó); una fila a
+    // medias sí es un error, para no guardar una dependencia sin persona o sin área.
+    const dependencias = form.dependencias
+      .map((d) => ({ persona: d.persona.trim(), area: d.area.trim() }))
+      .filter((d) => d.persona !== "" || d.area !== "");
+    if (dependencias.some((d) => d.persona === "" || d.area === "")) {
+      setError("Cada dependencia necesita el nombre de la persona y su área.");
+      return;
+    }
     try {
       if (editandoId) {
         await api.put(`/acciones/${editandoId}`, {
@@ -95,7 +181,7 @@ export function AccionesPendientesPanel({ area, indicadores, puedeEditar }: { ar
           fechaCompromiso: form.fechaCompromiso ? fechaInputAIso(form.fechaCompromiso) : null,
           estado: form.estado,
           pctAvance: Number(form.pctAvance),
-          dependencias: form.dependencias || null,
+          dependencias,
         });
         setExito("Acción actualizada.");
       } else {
@@ -108,7 +194,7 @@ export function AccionesPendientesPanel({ area, indicadores, puedeEditar }: { ar
           fechaCompromiso: form.fechaCompromiso ? fechaInputAIso(form.fechaCompromiso) : null,
           estado: form.estado,
           pctAvance: Number(form.pctAvance),
-          dependencias: form.dependencias || undefined,
+          dependencias,
         });
         setExito("Acción creada.");
       }
@@ -154,6 +240,32 @@ export function AccionesPendientesPanel({ area, indicadores, puedeEditar }: { ar
     }
   }
 
+  function editarSubtarea(s: ActionSubtask) {
+    setSubtareaEnEdicion({ id: s.id, titulo: s.titulo, fecha: s.fecha ? isoAFechaInput(s.fecha) : "" });
+  }
+
+  async function guardarSubtarea(accionId: number) {
+    if (!subtareaEnEdicion || !subtareaEnEdicion.titulo.trim() || guardandoSubtarea) return;
+    setError("");
+    setGuardandoSubtarea(true);
+    try {
+      await api.put(`/acciones/${accionId}/subtareas/${subtareaEnEdicion.id}`, {
+        titulo: subtareaEnEdicion.titulo.trim(),
+        fecha: subtareaEnEdicion.fecha ? fechaInputAIso(subtareaEnEdicion.fecha) : null,
+      });
+      setSubtareaEnEdicion(null);
+      cargar();
+    } catch (err) {
+      setError(mensajeError(err));
+    } finally {
+      setGuardandoSubtarea(false);
+    }
+  }
+
+  function actualizarDependencia(indice: number, cambios: Partial<DependenciaAccion>) {
+    setForm({ ...form, dependencias: form.dependencias.map((d, i) => (i === indice ? { ...d, ...cambios } : d)) });
+  }
+
   async function alternarSubtarea(accionId: number, subtareaId: number, completada: boolean) {
     setError("");
     try {
@@ -197,45 +309,143 @@ export function AccionesPendientesPanel({ area, indicadores, puedeEditar }: { ar
     }
   }
 
+  const detalleAccion = detalleId === null ? undefined : acciones.find((a) => a.id === detalleId);
+
   // Compartido entre la vista de lista (se renderiza bajo cada tarjeta) y la vista Kanban
   // (se renderiza una sola vez, bajo el tablero, para la tarjeta clickeada).
   function renderDetalle(accion: Action) {
     return (
-      <div style={{ marginTop: 14, borderTop: "1px solid var(--fk-gray)", paddingTop: 12 }}>
-        <p style={{ margin: "0 0 8px", fontWeight: 600, fontSize: "0.85rem" }}>Subtareas</p>
-        {accion.subtareas.length === 0 && <p className="text-muted" style={{ fontSize: "0.85rem" }}>Todavía no hay subtareas.</p>}
-        {accion.subtareas.map((s) => (
-          <div key={s.id} className="fk-subtarea-fila">
-            <label>
-              <input type="checkbox" checked={s.completada} disabled={!puedeEditar} onChange={() => alternarSubtarea(accion.id, s.id, s.completada)} />
-              <span className={s.completada ? "fk-subtarea-completada" : undefined}>{s.titulo}</span>
-            </label>
-            {s.fecha && <span className="text-muted fk-subtarea-fecha">{formatoFecha(s.fecha)}</span>}
-            {puedeEditar && (
-              <button className="fk-subtarea-borrar" title="Eliminar subtarea" onClick={() => eliminarSubtarea(accion.id, s.id)}>
-                ×
+      <div>
+        <p className="text-muted" style={{ margin: "0 0 4px", fontSize: "0.82rem" }}>
+          Responsable: {accion.responsable} · Compromiso: {fechaOTexto(accion.fechaCompromiso)} · Avance:{" "}
+          {accion.pctAvance}%
+        </p>
+        <ListaDependencias dependencias={accion.dependencias} />
+        {accion.descripcion && <p style={{ margin: "10px 0 0", fontSize: "0.88rem" }}>{accion.descripcion}</p>}
+        <p
+          style={{
+            margin: "14px 0 8px",
+            fontWeight: 600,
+            fontSize: "0.85rem",
+            borderTop: "1px solid var(--fk-gray)",
+            paddingTop: 12,
+          }}
+        >
+          Subtareas
+        </p>
+        {accion.subtareas.length === 0 && (
+          <p className="text-muted" style={{ fontSize: "0.85rem" }}>
+            Todavía no hay subtareas.
+          </p>
+        )}
+        {accion.subtareas.map((s) =>
+          subtareaEnEdicion?.id === s.id ? (
+            <form
+              key={s.id}
+              className="fk-subtarea-edicion"
+              onSubmit={(e) => {
+                e.preventDefault();
+                guardarSubtarea(accion.id);
+              }}
+            >
+              <input
+                autoFocus
+                required
+                style={{ flex: 1 }}
+                value={subtareaEnEdicion.titulo}
+                disabled={guardandoSubtarea}
+                onChange={(e) => setSubtareaEnEdicion({ ...subtareaEnEdicion, titulo: e.target.value })}
+              />
+              <input
+                type="date"
+                value={subtareaEnEdicion.fecha}
+                disabled={guardandoSubtarea}
+                onChange={(e) => setSubtareaEnEdicion({ ...subtareaEnEdicion, fecha: e.target.value })}
+              />
+              <button type="submit" className="btn btn-secondary" disabled={guardandoSubtarea}>
+                {guardandoSubtarea ? "Guardando..." : "Guardar"}
               </button>
-            )}
-          </div>
-        ))}
+              <button
+                type="button"
+                className="btn btn-secondary"
+                disabled={guardandoSubtarea}
+                onClick={() => setSubtareaEnEdicion(null)}
+              >
+                Cancelar
+              </button>
+            </form>
+          ) : (
+            <div key={s.id} className="fk-subtarea-fila">
+              <label>
+                <input
+                  type="checkbox"
+                  checked={s.completada}
+                  disabled={!puedeEditar}
+                  onChange={() => alternarSubtarea(accion.id, s.id, s.completada)}
+                />
+                <span className={s.completada ? "fk-subtarea-completada" : undefined}>{s.titulo}</span>
+              </label>
+              {s.fecha && <span className="text-muted fk-subtarea-fecha">{formatoFecha(s.fecha)}</span>}
+              {puedeEditar && (
+                <button className="fk-subtarea-accion" title="Editar subtarea" onClick={() => editarSubtarea(s)}>
+                  Editar
+                </button>
+              )}
+              {puedeEditar && (
+                <button
+                  className="fk-subtarea-borrar"
+                  title="Eliminar subtarea"
+                  onClick={() => eliminarSubtarea(accion.id, s.id)}
+                >
+                  ×
+                </button>
+              )}
+            </div>
+          )
+        )}
         {puedeEditar && (
-          <div style={{ display: "flex", gap: 8, marginTop: 10, marginBottom: 18 }}>
+          <form
+            style={{ display: "flex", gap: 8, marginTop: 10, marginBottom: 18, flexWrap: "wrap" }}
+            onSubmit={(e) => {
+              e.preventDefault();
+              crearSubtarea(accion.id);
+            }}
+          >
             <input
-              style={{ flex: 1 }}
+              style={{ flex: 1, minWidth: 160 }}
               placeholder="Nueva subtarea..."
               value={nuevaSubtareaTitulo}
               disabled={creandoSubtarea}
               onChange={(e) => setNuevaSubtareaTitulo(e.target.value)}
             />
-            <input type="date" value={nuevaSubtareaFecha} disabled={creandoSubtarea} onChange={(e) => setNuevaSubtareaFecha(e.target.value)} />
-            <button className="btn btn-secondary" disabled={creandoSubtarea} onClick={() => crearSubtarea(accion.id)}>
+            <input
+              type="date"
+              value={nuevaSubtareaFecha}
+              disabled={creandoSubtarea}
+              onChange={(e) => setNuevaSubtareaFecha(e.target.value)}
+            />
+            <button type="submit" className="btn btn-secondary" disabled={creandoSubtarea}>
               {creandoSubtarea ? "Agregando..." : "Agregar"}
             </button>
-          </div>
+          </form>
         )}
 
-        <p style={{ margin: "0 0 8px", fontWeight: 600, fontSize: "0.85rem", borderTop: "1px solid var(--fk-gray)", paddingTop: 12 }}>Comentarios</p>
-        {accion.comentarios.length === 0 && <p className="text-muted" style={{ fontSize: "0.85rem" }}>Todavía no hay comentarios.</p>}
+        <p
+          style={{
+            margin: "0 0 8px",
+            fontWeight: 600,
+            fontSize: "0.85rem",
+            borderTop: "1px solid var(--fk-gray)",
+            paddingTop: 12,
+          }}
+        >
+          Comentarios
+        </p>
+        {accion.comentarios.length === 0 && (
+          <p className="text-muted" style={{ fontSize: "0.85rem" }}>
+            Todavía no hay comentarios.
+          </p>
+        )}
         {accion.comentarios.map((c) => (
           <div key={c.id} style={{ marginBottom: 10 }}>
             <p style={{ margin: 0, fontSize: "0.85rem" }}>
@@ -245,12 +455,23 @@ export function AccionesPendientesPanel({ area, indicadores, puedeEditar }: { ar
           </div>
         ))}
         {puedeEditar && (
-          <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
-            <input style={{ flex: 1 }} placeholder="Escribe un comentario..." value={nuevoComentario} onChange={(e) => setNuevoComentario(e.target.value)} />
-            <button className="btn btn-secondary" onClick={() => comentar(accion.id)}>
+          <form
+            style={{ display: "flex", gap: 8, marginTop: 10 }}
+            onSubmit={(e) => {
+              e.preventDefault();
+              comentar(accion.id);
+            }}
+          >
+            <input
+              style={{ flex: 1 }}
+              placeholder="Escribe un comentario..."
+              value={nuevoComentario}
+              onChange={(e) => setNuevoComentario(e.target.value)}
+            />
+            <button type="submit" className="btn btn-secondary">
               Comentar
             </button>
-          </div>
+          </form>
         )}
       </div>
     );
@@ -272,8 +493,16 @@ export function AccionesPendientesPanel({ area, indicadores, puedeEditar }: { ar
             </button>
           </div>
           {puedeEditar && (
-            <button className="btn" style={{ background: "#0062CE", color: "#fff" }} onClick={() => (mostrarForm ? cancelar() : setMostrarForm(true))}>
-              {mostrarForm ? "Cancelar" : "+ Nueva acción"}
+            <button
+              className="btn"
+              style={{ background: "#0062CE", color: "#fff" }}
+              onClick={() => {
+                setEditandoId(null);
+                setForm(FORM_VACIO);
+                setMostrarForm(true);
+              }}
+            >
+              + Nueva acción
             </button>
           )}
         </div>
@@ -283,64 +512,151 @@ export function AccionesPendientesPanel({ area, indicadores, puedeEditar }: { ar
       {exito && <Alerta tipo="success" mensaje={exito} onClose={() => setExito("")} />}
 
       {mostrarForm && puedeEditar && (
-        <form onSubmit={guardar} className="fk-card">
-          <div className="form-grid">
-            <div className="field">
-              <label>Título</label>
-              <input required value={form.titulo} onChange={(e) => setForm({ ...form, titulo: e.target.value })} />
+        <div className="modal-overlay" onMouseDown={(e) => e.target === e.currentTarget && cancelar()}>
+          <div className="fk-modal fk-modal-ancho" role="dialog" aria-modal="true">
+            <div className="fk-modal-header">
+              <h3>{editandoId ? "Editar acción" : "Nueva acción"}</h3>
+              <button type="button" className="fk-modal-cerrar" title="Cerrar" onClick={cancelar}>
+                ×
+              </button>
             </div>
-            <div className="field">
-              <label>Responsable</label>
-              <input required value={form.responsable} onChange={(e) => setForm({ ...form, responsable: e.target.value })} />
-            </div>
-            <div className="field">
-              <label>Indicador relacionado (opcional)</label>
-              <select value={form.indicatorId} onChange={(e) => setForm({ ...form, indicatorId: e.target.value })}>
-                <option value="">— Ninguno —</option>
-                {indicadores.map((ind) => (
-                  <option key={ind.id} value={ind.id}>
-                    {ind.nombre}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="field">
-              <label>Fecha compromiso (opcional)</label>
-              <input type="date" value={form.fechaCompromiso} onChange={(e) => setForm({ ...form, fechaCompromiso: e.target.value })} />
-            </div>
-            <div className="field">
-              <label>Estado</label>
-              <select value={form.estado} onChange={(e) => setForm({ ...form, estado: e.target.value as EstadoAccion })}>
-                {ESTADOS_ACCION.map((est) => (
-                  <option key={est} value={est}>
-                    {ESTADOS_ACCION_LABEL[est]}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="field">
-              <label>% Avance</label>
-              <input required type="number" min="0" max="100" value={form.pctAvance} onChange={(e) => setForm({ ...form, pctAvance: e.target.value })} />
-            </div>
-            <div className="field" style={{ gridColumn: "1 / -1" }}>
-              <label>Dependencias (otra área o persona de quien depende)</label>
-              <input
-                placeholder="Ej. Esperando a Juan Pérez (Cobranzas) para cerrar conciliación"
-                value={form.dependencias}
-                onChange={(e) => setForm({ ...form, dependencias: e.target.value })}
-              />
-            </div>
-            <div className="field" style={{ gridColumn: "1 / -1" }}>
-              <label>Descripción</label>
-              <textarea rows={2} value={form.descripcion} onChange={(e) => setForm({ ...form, descripcion: e.target.value })} />
-            </div>
+            <form onSubmit={guardar} className="fk-modal-body">
+              <div className="form-grid">
+                <div className="field">
+                  <label>Título</label>
+                  <input required value={form.titulo} onChange={(e) => setForm({ ...form, titulo: e.target.value })} />
+                </div>
+                <div className="field">
+                  <label>Responsable</label>
+                  <select
+                    required
+                    value={form.responsable}
+                    onChange={(e) => setForm({ ...form, responsable: e.target.value })}
+                  >
+                    <option value="">— Seleccione un usuario —</option>
+                    {responsables.map((u) => (
+                      <option key={u.id} value={u.nombre}>
+                        {u.nombre}
+                      </option>
+                    ))}
+                    {/* Acción antigua con un responsable escrito a mano o ya desactivado: se
+                    muestra para no perderlo al editar, pero no se ofrece para acciones nuevas. */}
+                    {form.responsable && !responsables.some((u) => u.nombre === form.responsable) && (
+                      <option value={form.responsable}>{form.responsable} (no registrado)</option>
+                    )}
+                  </select>
+                </div>
+                <div className="field">
+                  <label>Indicador relacionado (opcional)</label>
+                  <select value={form.indicatorId} onChange={(e) => setForm({ ...form, indicatorId: e.target.value })}>
+                    <option value="">— Ninguno —</option>
+                    {indicadores.map((ind) => (
+                      <option key={ind.id} value={ind.id}>
+                        {ind.nombre}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="field">
+                  <label>Fecha compromiso (opcional)</label>
+                  <input
+                    type="date"
+                    value={form.fechaCompromiso}
+                    onChange={(e) => setForm({ ...form, fechaCompromiso: e.target.value })}
+                  />
+                </div>
+                <div className="field">
+                  <label>Estado</label>
+                  <select
+                    value={form.estado}
+                    onChange={(e) => setForm({ ...form, estado: e.target.value as EstadoAccion })}
+                  >
+                    {ESTADOS_ACCION.map((est) => (
+                      <option key={est} value={est}>
+                        {ESTADOS_ACCION_LABEL[est]}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="field">
+                  <label>% Avance</label>
+                  <input
+                    required
+                    type="number"
+                    min="0"
+                    max="100"
+                    value={form.pctAvance}
+                    onChange={(e) => setForm({ ...form, pctAvance: e.target.value })}
+                  />
+                </div>
+                <div className="field" style={{ gridColumn: "1 / -1" }}>
+                  <label>Dependencias (persona y área de quien depende la acción)</label>
+                  {form.dependencias.length === 0 && (
+                    <p className="text-muted" style={{ margin: "2px 0 6px", fontSize: "0.82rem" }}>
+                      Sin dependencias.
+                    </p>
+                  )}
+                  {form.dependencias.map((d, i) => (
+                    <div className="fk-dependencia-fila" key={i}>
+                      <input
+                        placeholder="Nombre de la persona"
+                        value={d.persona}
+                        onChange={(e) => actualizarDependencia(i, { persona: e.target.value })}
+                      />
+                      <input
+                        placeholder="Área (ej. Tecnología)"
+                        list="fk-areas-dependencia"
+                        value={d.area}
+                        onChange={(e) => actualizarDependencia(i, { area: e.target.value })}
+                      />
+                      <button
+                        type="button"
+                        className="fk-subtarea-borrar"
+                        title="Quitar dependencia"
+                        onClick={() => setForm({ ...form, dependencias: form.dependencias.filter((_, j) => j !== i) })}
+                      >
+                        ×
+                      </button>
+                    </div>
+                  ))}
+                  <datalist id="fk-areas-dependencia">
+                    {AREAS.map((a) => (
+                      <option key={a} value={AREAS_LABEL[a]} />
+                    ))}
+                  </datalist>
+                  <div>
+                    <button
+                      type="button"
+                      className="btn btn-secondary"
+                      style={{ marginTop: 4 }}
+                      onClick={() =>
+                        setForm({ ...form, dependencias: [...form.dependencias, { ...DEPENDENCIA_VACIA }] })
+                      }
+                    >
+                      + Agregar dependencia
+                    </button>
+                  </div>
+                </div>
+                <div className="field" style={{ gridColumn: "1 / -1" }}>
+                  <label>Descripción</label>
+                  <textarea
+                    rows={2}
+                    value={form.descripcion}
+                    onChange={(e) => setForm({ ...form, descripcion: e.target.value })}
+                  />
+                </div>
+              </div>
+              <div style={{ display: "flex", gap: 8, marginTop: 16 }}>
+                <button type="submit" className="btn" style={{ background: "#0062CE", color: "#fff" }}>
+                  {editandoId ? "Guardar cambios" : "Crear acción"}
+                </button>
+                <button type="button" className="btn btn-secondary" onClick={cancelar}>
+                  Cancelar
+                </button>
+              </div>
+            </form>
           </div>
-          <div className="field" style={{ marginTop: 16 }}>
-            <button type="submit" className="btn" style={{ background: "#0062CE", color: "#fff" }}>
-              {editandoId ? "Guardar cambios" : "Crear acción"}
-            </button>
-          </div>
-        </form>
+        </div>
       )}
 
       <div className="fk-card" style={{ display: "flex", gap: 10, alignItems: "center" }}>
@@ -352,7 +668,11 @@ export function AccionesPendientesPanel({ area, indicadores, puedeEditar }: { ar
             </option>
           ))}
         </select>
-        <input placeholder="Buscar por responsable..." value={filtroResponsable} onChange={(e) => setFiltroResponsable(e.target.value)} />
+        <input
+          placeholder="Buscar por responsable..."
+          value={filtroResponsable}
+          onChange={(e) => setFiltroResponsable(e.target.value)}
+        />
       </div>
 
       {acciones.length === 0 ? (
@@ -366,18 +686,17 @@ export function AccionesPendientesPanel({ area, indicadores, puedeEditar }: { ar
               <div>
                 <p style={{ fontWeight: 600, margin: "0 0 4px" }}>{accion.titulo}</p>
                 <p className="text-muted" style={{ margin: 0, fontSize: "0.82rem" }}>
-                  Responsable: {accion.responsable} · Compromiso: {fechaOTexto(accion.fechaCompromiso)} · Avance: {accion.pctAvance}%
+                  Responsable: {accion.responsable} · Compromiso: {fechaOTexto(accion.fechaCompromiso)} · Avance:{" "}
+                  {accion.pctAvance}%
                   {accion.subtareas.length > 0 &&
                     ` (${accion.subtareas.filter((s) => s.completada).length}/${accion.subtareas.length} subtareas)`}
                 </p>
-                {accion.dependencias && (
-                  <p className="fk-dependencia-linea">
-                    <IconoDependencia size={14} /> {accion.dependencias}
-                  </p>
-                )}
+                <ListaDependencias dependencias={accion.dependencias} />
               </div>
               <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
-                <span className={`fk-badge-estado fk-badge-estado-${accion.estado.toLowerCase()}`}>{ESTADOS_ACCION_LABEL[accion.estado]}</span>
+                <span className={`fk-badge-estado fk-badge-estado-${accion.estado.toLowerCase()}`}>
+                  {ESTADOS_ACCION_LABEL[accion.estado]}
+                </span>
                 {accion.vencida && <span className="fk-badge-vencida">Vencida</span>}
               </div>
             </div>
@@ -388,11 +707,11 @@ export function AccionesPendientesPanel({ area, indicadores, puedeEditar }: { ar
                   Editar
                 </button>
               )}
-              <button className="btn btn-secondary" onClick={() => setExpandidoId(expandidoId === accion.id ? null : accion.id)}>
-                Subtareas ({accion.subtareas.filter((s) => s.completada).length}/{accion.subtareas.length}) · Comentarios ({accion.comentarios.length})
+              <button className="btn btn-secondary" onClick={() => abrirDetalle(accion.id)}>
+                Subtareas ({accion.subtareas.filter((s) => s.completada).length}/{accion.subtareas.length}) ·
+                Comentarios ({accion.comentarios.length})
               </button>
             </div>
-            {expandidoId === accion.id && renderDetalle(accion)}
           </div>
         ))
       ) : (
@@ -421,7 +740,7 @@ export function AccionesPendientesPanel({ area, indicadores, puedeEditar }: { ar
                       draggable={puedeEditar}
                       onDragStart={(e) => iniciarArrastre(e, accion.id)}
                       onDragEnd={() => setArrastrandoId(null)}
-                      onClick={() => setExpandidoId(expandidoId === accion.id ? null : accion.id)}
+                      onClick={() => abrirDetalle(accion.id)}
                     >
                       <p className="fk-kanban-tarjeta-titulo">{accion.titulo}</p>
                       <p className="fk-kanban-tarjeta-meta">
@@ -432,11 +751,7 @@ export function AccionesPendientesPanel({ area, indicadores, puedeEditar }: { ar
                           {accion.subtareas.filter((s) => s.completada).length}/{accion.subtareas.length} subtareas
                         </p>
                       )}
-                      {accion.dependencias && (
-                        <p className="fk-dependencia-linea">
-                          <IconoDependencia size={14} /> {accion.dependencias}
-                        </p>
-                      )}
+                      <ListaDependencias dependencias={accion.dependencias} />
                       {accion.vencida && <span className="fk-badge-vencida">Vencida</span>}
                       {puedeEditar && (
                         <button
@@ -456,16 +771,36 @@ export function AccionesPendientesPanel({ area, indicadores, puedeEditar }: { ar
               </div>
             ))}
           </div>
-          {expandidoId !== null &&
-            (() => {
-              const accion = acciones.find((a) => a.id === expandidoId);
-              return accion ? (
-                <div className="fk-card">
-                  <p style={{ fontWeight: 600, margin: "0 0 4px" }}>{accion.titulo}</p>
-                  {renderDetalle(accion)}
-                </div>
-              ) : null;
-            })()}
+        </div>
+      )}
+
+      {/* Detalle de la acción (subtareas + comentarios) en un modal, compartido entre la
+          vista de lista y la Kanban, para no tener que bajar hasta el final del tablero. */}
+      {detalleAccion && (
+        <div className="modal-overlay" onMouseDown={(e) => e.target === e.currentTarget && cerrarDetalle()}>
+          <div className="fk-modal fk-modal-ancho" role="dialog" aria-modal="true">
+            <div className="fk-modal-header">
+              <h3>{detalleAccion.titulo}</h3>
+              <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                {puedeEditar && (
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    onClick={() => {
+                      cerrarDetalle();
+                      editar(detalleAccion);
+                    }}
+                  >
+                    Editar acción
+                  </button>
+                )}
+                <button type="button" className="fk-modal-cerrar" title="Cerrar" onClick={cerrarDetalle}>
+                  ×
+                </button>
+              </div>
+            </div>
+            <div className="fk-modal-body">{renderDetalle(detalleAccion)}</div>
+          </div>
         </div>
       )}
     </div>

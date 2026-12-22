@@ -28,16 +28,75 @@ async function recalcularPctAvance(actionId: number) {
   await prisma.action.update({ where: { id: actionId }, data: { pctAvance } });
 }
 
+// Dependencias: una lista de { persona, area } (de quién depende la acción y a qué área
+// pertenece esa persona — puede ser un área fuera de Fukutsu, p. ej. "Tecnología", por eso
+// el área es texto libre y no AREAS). Se guarda serializada como JSON en la columna de
+// texto Action.dependencias que ya existía, para no requerir una migración de BD. Las
+// acciones creadas antes de este cambio tienen ahí texto libre de una línea: se devuelven
+// como una sola dependencia con ese texto en persona y área vacía, para no perderlo.
+const dependenciaSchema = z.object({
+  persona: z.string().trim().min(1, "Indique el nombre de la persona de la dependencia."),
+  area: z.string().trim().min(1, "Indique el área de la dependencia."),
+});
+const dependenciasSchema = z.array(dependenciaSchema).max(20);
+type Dependencia = z.infer<typeof dependenciaSchema>;
+
+function serializarDependencias(deps: Dependencia[] | null | undefined): string | null | undefined {
+  if (deps === undefined) return undefined;
+  if (deps === null || deps.length === 0) return null;
+  return JSON.stringify(deps);
+}
+
+function parsearDependencias(texto: string | null): Dependencia[] {
+  if (!texto || texto.trim() === "") return [];
+  try {
+    const valor: unknown = JSON.parse(texto);
+    const parseado = dependenciasSchema.safeParse(valor);
+    if (parseado.success) return parseado.data;
+  } catch {
+    // texto libre heredado (ver comentario arriba)
+  }
+  return [{ persona: texto.trim(), area: "" }];
+}
+
+// Responsable: debe ser un usuario activo con acceso a Fukutsu (se elige de una lista en
+// el frontend). Se sigue guardando el nombre (Action.responsable es texto) para no migrar
+// la BD ni romper los filtros por responsable que ya existen.
+async function usuariosResponsables() {
+  return prisma.user.findMany({
+    where: { activo: true, accesos: { some: { app: "FUKUTSU" } } },
+    select: { id: true, nombre: true },
+    orderBy: { nombre: "asc" },
+  });
+}
+
+async function esResponsableValido(nombre: string): Promise<boolean> {
+  const usuarios = await usuariosResponsables();
+  return usuarios.some((u) => u.nombre === nombre);
+}
+
 // "Vencida" no se guarda en BD (ver Action.estado en schema.prisma): se calcula acá a
 // partir de estado abierto + fechaCompromiso pasada, para que nunca quede desactualizada.
 // Una acción sin fecha de compromiso nunca puede estar vencida.
-function conVencida<T extends { estado: string; fechaCompromiso: Date | null }>(accion: T): T & { vencida: boolean } {
+function conVencida<T extends { estado: string; fechaCompromiso: Date | null; dependencias: string | null }>(
+  accion: T
+): Omit<T, "dependencias"> & { vencida: boolean; dependencias: Dependencia[] } {
   const vencida =
     accion.fechaCompromiso !== null &&
     ESTADOS_ACCION_ABIERTOS.includes(accion.estado as (typeof ESTADOS_ACCION_ABIERTOS)[number]) &&
     accion.fechaCompromiso.getTime() < Date.now();
-  return { ...accion, vencida };
+  return { ...accion, vencida, dependencias: parsearDependencias(accion.dependencias) };
 }
+
+// Lista para el desplegable de "Responsable" — cualquier usuario con acceso a Fukutsu la
+// puede leer (a diferencia de /api/usuarios, que es solo admin), y solo expone id/nombre.
+router.get("/responsables", async (_req, res, next) => {
+  try {
+    res.json(await usuariosResponsables());
+  } catch (err) {
+    next(err);
+  }
+});
 
 router.get("/", async (req, res, next) => {
   try {
@@ -71,7 +130,7 @@ const crearAccionSchema = z.object({
   fechaCompromiso: z.coerce.date().nullable().optional(),
   estado: z.enum(ESTADOS_ACCION).default("ABIERTA"),
   pctAvance: z.number().int().min(0).max(100).default(0),
-  dependencias: z.string().optional(),
+  dependencias: dependenciasSchema.optional(),
 });
 
 router.post("/", async (req, res, next) => {
@@ -81,7 +140,14 @@ router.post("/", async (req, res, next) => {
       return res.status(403).json({ error: "No tiene permisos para crear acciones en esta área." });
     }
 
-    const nueva = await prisma.action.create({ data: datos, ...selectAccion() });
+    if (!(await esResponsableValido(datos.responsable))) {
+      return res.status(400).json({ error: "El responsable debe ser un usuario registrado en el sistema." });
+    }
+
+    const nueva = await prisma.action.create({
+      data: { ...datos, dependencias: serializarDependencias(datos.dependencias) },
+      ...selectAccion(),
+    });
 
     await registrarAuditoria({
       actorUserId: req.usuario!.id,
@@ -106,7 +172,7 @@ const actualizarAccionSchema = z.object({
   fechaCompromiso: z.coerce.date().nullable().optional(),
   estado: z.enum(ESTADOS_ACCION).optional(),
   pctAvance: z.number().int().min(0).max(100).optional(),
-  dependencias: z.string().nullable().optional(),
+  dependencias: dependenciasSchema.nullable().optional(),
 });
 
 router.put("/:id", async (req, res, next) => {
@@ -119,7 +185,16 @@ router.put("/:id", async (req, res, next) => {
     }
 
     const datos = actualizarAccionSchema.parse(req.body);
-    const actualizada = await prisma.action.update({ where: { id }, data: datos, ...selectAccion() });
+    // Solo se valida si cambia: una acción antigua con un responsable escrito a mano (o de
+    // un usuario ya desactivado) se puede seguir editando sin forzar a reasignarla.
+    if (datos.responsable !== undefined && datos.responsable !== existente.responsable && !(await esResponsableValido(datos.responsable))) {
+      return res.status(400).json({ error: "El responsable debe ser un usuario registrado en el sistema." });
+    }
+    const actualizada = await prisma.action.update({
+      where: { id },
+      data: { ...datos, dependencias: serializarDependencias(datos.dependencias) },
+      ...selectAccion(),
+    });
 
     const camposComparados = Object.fromEntries(Object.keys(datos).map((k) => [k, (existente as Record<string, unknown>)[k]]));
     await registrarAuditoria({
