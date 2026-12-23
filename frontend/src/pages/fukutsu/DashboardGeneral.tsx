@@ -3,12 +3,14 @@ import { Link } from "react-router-dom";
 import { api, mensajeError } from "../../services/api";
 import { Alerta } from "../../components/Alerta";
 import { IconoDependencia } from "../../components/IconosFukutsu";
+import { DependenciasPorAreaDestino } from "../../components/DependenciasPorAreaDestino";
 import { COLOR_SEMAFORO, GaugeOdometro } from "../../components/GaugeOdometro";
 import { ICONO_AREA } from "../../utils/iconosFukutsu";
 import { AREAS, AREAS_LABEL, ESTADOS_ACCION_ABIERTOS, ESTADOS_PROYECTO_EN_RIESGO, ESTADOS_PROYECTO_LABEL, textoDependencia } from "../../types/fukutsu";
 import type { Action, Area, Indicator, IndicatorValue, Project } from "../../types/fukutsu";
 import { nombreMes } from "../../utils/formato";
 import { calcularPctAvance, calcularSemaforo, formatoIndicador, valorDelMes } from "../../utils/indicadores";
+import type { Semaforo } from "../../utils/indicadores";
 
 const HOY = new Date();
 const ANIO_INICIO = 2025;
@@ -23,6 +25,7 @@ export default function DashboardGeneral() {
   const [filtroAnio, setFiltroAnio] = useState(HOY.getFullYear());
   const [filtroMes, setFiltroMes] = useState(HOY.getMonth() + 1);
   const [filtroInicializado, setFiltroInicializado] = useState(false);
+  const [vistaDependencias, setVistaDependencias] = useState<"destino" | "equipo">("destino");
 
   // El mes calendario actual casi nunca tiene dato cargado todavía, así que en vez de
   // abrir el filtro ahí, lo inicializamos una sola vez en el último mes que sí tiene
@@ -99,6 +102,30 @@ export default function DashboardGeneral() {
 
   const resumenes = AREAS.map((area) => ({ area, r: resumenArea(area) }));
 
+  // Resumen del mes elegido: cada indicador activo una sola vez (aunque sea compartido
+  // entre áreas), clasificado por su semáforo de ese mes. "Sin dato" = no tiene Real (o
+  // Meta) cargado para ese mes: es lo que está pendiente de reportar.
+  const alertasMes = (() => {
+    const grupos: Record<Semaforo, { id: number; nombre: string; areas: Area[]; pct: number | null; real: number | null; meta: number | null; unidad: string }[]> = {
+      rojo: [],
+      amarillo: [],
+      gris: [],
+      verde: [],
+    };
+    for (const ind of indicadores) {
+      if (!ind.activo) continue;
+      const valorMes = valorDelMes(valores, ind.id, filtroAnio, filtroMes);
+      const real = valorMes?.real ?? null;
+      const meta = valorMes?.meta ?? ind.metaDefecto ?? null;
+      const pct = calcularPctAvance(real, meta, ind.direccion);
+      grupos[calcularSemaforo(pct, ind.umbralVerde, ind.umbralAmarillo)].push({ id: ind.id, nombre: ind.nombre, areas: ind.areas, pct, real, meta, unidad: ind.unidad });
+    }
+    grupos.rojo.sort((a, b) => (a.pct ?? 0) - (b.pct ?? 0));
+    grupos.amarillo.sort((a, b) => (a.pct ?? 0) - (b.pct ?? 0));
+    return grupos;
+  })();
+  const accionesVencidasLista = acciones.filter((a) => a.vencida);
+
   const proyectosEnRiesgo = proyectos.filter((p) => ESTADOS_PROYECTO_EN_RIESGO.includes(p.estado));
 
   const totalAbiertas = acciones.filter((a) => ESTADOS_ACCION_ABIERTOS.includes(a.estado)).length;
@@ -111,8 +138,29 @@ export default function DashboardGeneral() {
 
   return (
     <div>
-      <h2 className="fk-titulo">Dashboard general</h2>
-      <p className="fk-subtitulo">Reporte gerencial consolidado: avance por área, acciones, dependencias y proyectos en riesgo.</p>
+      <div className="flex-between" style={{ alignItems: "flex-start", gap: 12, flexWrap: "wrap" }}>
+        <div>
+          <h2 className="fk-titulo">Dashboard general</h2>
+          <p className="fk-subtitulo">Reporte gerencial consolidado: avance por área, acciones, dependencias y proyectos en riesgo.</p>
+        </div>
+        <div className="fk-dashboard-filtro-mes">
+          <span className="text-muted">Mes de análisis</span>
+          <select value={filtroMes} onChange={(e) => setFiltroMes(Number(e.target.value))}>
+            {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
+              <option key={m} value={m}>
+                {nombreMes(m)}
+              </option>
+            ))}
+          </select>
+          <select value={filtroAnio} onChange={(e) => setFiltroAnio(Number(e.target.value))}>
+            {anios.map((a) => (
+              <option key={a} value={a}>
+                {a}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
 
       {error && <Alerta tipo="error" mensaje={error} onClose={() => setError("")} />}
 
@@ -131,6 +179,90 @@ export default function DashboardGeneral() {
         </div>
       </div>
 
+      <div className="fk-card fk-alertas-mes">
+        <h3 className="titulo-icono" style={{ marginTop: 0 }}>
+          Puntos de atención · {nombreMes(filtroMes)} {filtroAnio}
+        </h3>
+        <div className="fk-alertas-grid">
+          <div className="fk-alerta-grupo fk-alerta-grupo-rojo">
+            <p className="fk-alerta-grupo-titulo">
+              <span className="fk-alerta-icono" aria-hidden="true">!</span> No cumplen la meta ({alertasMes.rojo.length})
+            </p>
+            {alertasMes.rojo.length === 0 ? (
+              <p className="text-muted fk-alerta-vacia">Ningún indicador en estado crítico.</p>
+            ) : (
+              alertasMes.rojo.map((k) => (
+                <div className="fk-alerta-item" key={k.id}>
+                  <span className="fk-alerta-nombre">{k.nombre}</span>
+                  <span className="fk-alerta-detalle">
+                    {k.areas.map((a) => AREAS_LABEL[a]).join(", ")} · Meta {formatoIndicador(k.meta, k.unidad)} · Real {formatoIndicador(k.real, k.unidad)}
+                    {k.pct !== null && ` · ${Math.round(k.pct)}%`}
+                  </span>
+                </div>
+              ))
+            )}
+          </div>
+          <div className="fk-alerta-grupo fk-alerta-grupo-amarillo">
+            <p className="fk-alerta-grupo-titulo">
+              <span className="fk-alerta-icono" aria-hidden="true">▲</span> En riesgo ({alertasMes.amarillo.length})
+            </p>
+            {alertasMes.amarillo.length === 0 ? (
+              <p className="text-muted fk-alerta-vacia">Ningún indicador en riesgo.</p>
+            ) : (
+              alertasMes.amarillo.map((k) => (
+                <div className="fk-alerta-item" key={k.id}>
+                  <span className="fk-alerta-nombre">{k.nombre}</span>
+                  <span className="fk-alerta-detalle">
+                    {k.areas.map((a) => AREAS_LABEL[a]).join(", ")} · Meta {formatoIndicador(k.meta, k.unidad)} · Real {formatoIndicador(k.real, k.unidad)}
+                    {k.pct !== null && ` · ${Math.round(k.pct)}%`}
+                  </span>
+                </div>
+              ))
+            )}
+          </div>
+          <div className="fk-alerta-grupo fk-alerta-grupo-gris">
+            <p className="fk-alerta-grupo-titulo">
+              <span className="fk-alerta-icono" aria-hidden="true">…</span> Pendientes de reportar ({alertasMes.gris.length})
+            </p>
+            {alertasMes.gris.length === 0 ? (
+              <p className="text-muted fk-alerta-vacia">Todos los indicadores tienen dato este mes.</p>
+            ) : (
+              alertasMes.gris.map((k) => (
+                <div className="fk-alerta-item" key={k.id}>
+                  <span className="fk-alerta-nombre">{k.nombre}</span>
+                  <span className="fk-alerta-detalle">
+                    {k.areas.map((a) => AREAS_LABEL[a]).join(", ")} · {k.meta === null ? "sin meta" : "sin real"} cargado
+                  </span>
+                </div>
+              ))
+            )}
+          </div>
+          <div className="fk-alerta-grupo fk-alerta-grupo-rojo">
+            <p className="fk-alerta-grupo-titulo">
+              <span className="fk-alerta-icono" aria-hidden="true">!</span> Acciones vencidas ({accionesVencidasLista.length})
+            </p>
+            {accionesVencidasLista.length === 0 ? (
+              <p className="text-muted fk-alerta-vacia">No hay acciones vencidas.</p>
+            ) : (
+              accionesVencidasLista.map((a) => (
+                <div className="fk-alerta-item" key={a.id}>
+                  <Link className="fk-alerta-nombre" to={`/fukutsu/areas/${a.area}?tab=acciones`}>
+                    {a.titulo}
+                  </Link>
+                  <span className="fk-alerta-detalle">
+                    {AREAS_LABEL[a.area]} · {a.responsable}
+                    {a.fechaCompromiso && ` · compromiso ${new Date(a.fechaCompromiso).toLocaleDateString("es-EC")}`}
+                  </span>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+        <p className="text-muted" style={{ margin: "10px 0 0", fontSize: "0.78rem" }}>
+          {alertasMes.verde.length} indicador(es) en meta este mes. Las acciones vencidas son las de hoy, sin importar el mes elegido.
+        </p>
+      </div>
+
       <p className="fk-frase-motivadora">La eficiencia operativa se construye todos los días: en cada indicador al día, cada acción cerrada a tiempo y cada proyecto cumplido.</p>
 
       <div className="fk-card">
@@ -138,22 +270,9 @@ export default function DashboardGeneral() {
           <h3 className="titulo-icono" style={{ margin: 0 }}>
             Avance por área
           </h3>
-          <div style={{ display: "flex", gap: 8 }}>
-            <select value={filtroMes} onChange={(e) => setFiltroMes(Number(e.target.value))}>
-              {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
-                <option key={m} value={m}>
-                  {nombreMes(m)}
-                </option>
-              ))}
-            </select>
-            <select value={filtroAnio} onChange={(e) => setFiltroAnio(Number(e.target.value))}>
-              {anios.map((a) => (
-                <option key={a} value={a}>
-                  {a}
-                </option>
-              ))}
-            </select>
-          </div>
+          <span className="text-muted" style={{ fontSize: "0.85rem" }}>
+            {nombreMes(filtroMes)} {filtroAnio}
+          </span>
         </div>
         <div className="fk-avance-areas">
           {resumenes.map(({ area, r }) => {
@@ -239,10 +358,22 @@ export default function DashboardGeneral() {
       </div>
 
       <div className="fk-card">
-        <h3 className="titulo-icono" style={{ marginTop: 0 }}>
-          Dependencias entre equipos
-        </h3>
-        {dependenciasPorArea.length === 0 ? (
+        <div className="flex-between" style={{ marginBottom: 14, gap: 10, flexWrap: "wrap" }}>
+          <h3 className="titulo-icono" style={{ margin: 0 }}>
+            Dependencias entre equipos
+          </h3>
+          <div className="fk-vista-toggle">
+            <button type="button" className={vistaDependencias === "destino" ? "active" : ""} onClick={() => setVistaDependencias("destino")}>
+              Por área de la que dependemos
+            </button>
+            <button type="button" className={vistaDependencias === "equipo" ? "active" : ""} onClick={() => setVistaDependencias("equipo")}>
+              Por equipo
+            </button>
+          </div>
+        </div>
+        {vistaDependencias === "destino" ? (
+          <DependenciasPorAreaDestino acciones={acciones} />
+        ) : dependenciasPorArea.length === 0 ? (
           <p className="text-muted">No hay dependencias registradas entre equipos.</p>
         ) : (
           dependenciasPorArea.map(({ area, acciones: accionesArea }) => {
