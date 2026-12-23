@@ -8,6 +8,7 @@ import usuariosRoutes from "./routes/usuarios.routes";
 import indicadoresRoutes from "./routes/indicadores.routes";
 import accionesRoutes from "./routes/acciones.routes";
 import proyectosRoutes from "./routes/proyectos.routes";
+import auditoriaRoutes from "./routes/auditoria.routes";
 import cuentasRoutes from "./routes/cuentas.routes";
 import categoriasRoutes from "./routes/categorias.routes";
 import transaccionesRoutes from "./routes/transacciones.routes";
@@ -42,6 +43,10 @@ const requireFukutsu = [requireAuth, requireSinCambioPendiente, requireAppAccess
 app.use("/api/indicadores", requireFukutsu, indicadoresRoutes);
 app.use("/api/acciones", requireFukutsu, accionesRoutes);
 app.use("/api/proyectos", requireFukutsu, proyectosRoutes);
+
+// Registro de auditoría de Fukutsu: solo SUPERADMIN (ni siquiera ADMIN), porque incluye
+// los cambios que hacen los propios administradores.
+app.use("/api/auditoria", requireFukutsu, requireRole("SUPERADMIN"), auditoriaRoutes);
 
 // Bondía: mismas rutas de siempre, ahora detrás de auth + acceso a la app BONDIA.
 const requireBondia = [requireAuth, requireSinCambioPendiente, requireAppAccess("BONDIA")];

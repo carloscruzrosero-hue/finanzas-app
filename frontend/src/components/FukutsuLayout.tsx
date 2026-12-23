@@ -1,6 +1,6 @@
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import { usuarioActual } from "./RutaProtegida";
-import { IconoCatalogo, IconoCerrarSesion, IconoDashboard, IconoProyectos, IconoUsuarios } from "./IconosFukutsu";
+import { IconoAuditoria, IconoCatalogo, IconoCerrarSesion, IconoDashboard, IconoProyectos, IconoUsuarios } from "./IconosFukutsu";
 import { IsotipoFukutsuZ } from "./IsotipoFukutsuZ";
 import { ICONO_AREA } from "../utils/iconosFukutsu";
 import { AREAS, AREAS_LABEL, ROLES_USUARIO_LABEL } from "../types/fukutsu";
@@ -9,6 +9,7 @@ export function FukutsuLayout() {
   const navigate = useNavigate();
   const usuario = usuarioActual();
   const esAdmin = usuario?.rol === "SUPERADMIN" || usuario?.rol === "ADMIN";
+  const esSuperAdmin = usuario?.rol === "SUPERADMIN";
 
   function cerrarSesion() {
     localStorage.removeItem("token");
@@ -53,6 +54,11 @@ export function FukutsuLayout() {
             <NavLink to="/fukutsu/administracion/indicadores" className={({ isActive }) => (isActive ? "active" : "")}>
               <IconoCatalogo size={18} /> Catálogo de indicadores
             </NavLink>
+            {esSuperAdmin && (
+              <NavLink to="/fukutsu/auditoria" className={({ isActive }) => (isActive ? "active" : "")}>
+                <IconoAuditoria size={18} /> Auditoría
+              </NavLink>
+            )}
           </>
         )}
       </aside>

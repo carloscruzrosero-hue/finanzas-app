@@ -61,6 +61,23 @@ function ListaDependencias({ dependencias }: { dependencias: DependenciaAccion[]
   );
 }
 
+// Kanban: las columnas de acciones bloqueadas y cerradas se muestran por defecto con
+// tarjetas de una sola línea, para que el tablero no se alargue a medida que se cierran
+// acciones. Cada columna se puede abrir o minimizar, y la elección se recuerda en este
+// navegador.
+const CLAVE_COLUMNAS_COMPACTAS = "fukutsu.kanban.columnasCompactas";
+const COLUMNAS_COMPACTAS_POR_DEFECTO: EstadoAccion[] = ["BLOQUEADA", "CERRADA"];
+
+function leerColumnasCompactas(): EstadoAccion[] {
+  try {
+    const guardado: unknown = JSON.parse(localStorage.getItem(CLAVE_COLUMNAS_COMPACTAS) ?? "null");
+    if (Array.isArray(guardado)) return guardado.filter((e): e is EstadoAccion => ESTADOS_ACCION.includes(e));
+  } catch {
+    // valor corrupto: se usan los valores por defecto
+  }
+  return COLUMNAS_COMPACTAS_POR_DEFECTO;
+}
+
 function fechaOTexto(fecha: string | null): string {
   return fecha ? formatoFecha(fecha) : "Sin fecha";
 }
@@ -92,6 +109,7 @@ export function AccionesPendientesPanel({
   const [exito, setExito] = useState("");
   const [vista, setVista] = useState<"lista" | "kanban">("lista");
   const [arrastrandoId, setArrastrandoId] = useState<number | null>(null);
+  const [columnasCompactas, setColumnasCompactas] = useState<EstadoAccion[]>(leerColumnasCompactas);
   const [columnaResaltada, setColumnaResaltada] = useState<EstadoAccion | null>(null);
 
   function cargar() {
@@ -303,6 +321,12 @@ export function AccionesPendientesPanel({
     } catch (err) {
       setError(mensajeError(err));
     }
+  }
+
+  function alternarColumnaCompacta(estado: EstadoAccion) {
+    const nuevas = columnasCompactas.includes(estado) ? columnasCompactas.filter((e) => e !== estado) : [...columnasCompactas, estado];
+    setColumnasCompactas(nuevas);
+    localStorage.setItem(CLAVE_COLUMNAS_COMPACTAS, JSON.stringify(nuevas));
   }
 
   function iniciarArrastre(e: DragEvent<HTMLDivElement>, accionId: number) {
@@ -761,12 +785,39 @@ export function AccionesPendientesPanel({
                 onDragLeave={() => setColumnaResaltada((c) => (c === est ? null : c))}
                 onDrop={(e) => soltarEnColumna(e, est)}
               >
-                <p className="fk-kanban-columna-titulo">
-                  {ESTADOS_ACCION_LABEL[est]} ({acciones.filter((a) => a.estado === est).length})
-                </p>
+                <div className="fk-kanban-columna-encabezado">
+                  <p className="fk-kanban-columna-titulo">
+                    {ESTADOS_ACCION_LABEL[est]} ({acciones.filter((a) => a.estado === est).length})
+                  </p>
+                  {acciones.some((a) => a.estado === est) && (
+                    <button
+                      type="button"
+                      className="fk-kanban-toggle"
+                      title={columnasCompactas.includes(est) ? "Mostrar las tarjetas completas" : "Mostrar las tarjetas en una línea"}
+                      onClick={() => alternarColumnaCompacta(est)}
+                    >
+                      {columnasCompactas.includes(est) ? "Abrir" : "Minimizar"}
+                    </button>
+                  )}
+                </div>
                 {acciones
                   .filter((a) => a.estado === est)
-                  .map((accion) => (
+                  .map((accion) =>
+                    columnasCompactas.includes(est) ? (
+                      <div
+                        key={accion.id}
+                        className={`fk-kanban-tarjeta fk-kanban-tarjeta-compacta ${arrastrandoId === accion.id ? "dragging" : ""}`}
+                        draggable={puedeEditar}
+                        onDragStart={(e) => iniciarArrastre(e, accion.id)}
+                        onDragEnd={() => setArrastrandoId(null)}
+                        onClick={() => abrirDetalle(accion.id)}
+                        title={`${accion.titulo} — ${accion.responsable}`}
+                      >
+                        {accion.vencida && <span className="fk-kanban-punto-vencida" title="Vencida" />}
+                        <span className="fk-kanban-compacta-titulo">{accion.titulo}</span>
+                        <span className="fk-kanban-compacta-meta">{accion.responsable}</span>
+                      </div>
+                    ) : (
                     <div
                       key={accion.id}
                       className={`fk-kanban-tarjeta ${arrastrandoId === accion.id ? "dragging" : ""}`}
@@ -800,7 +851,8 @@ export function AccionesPendientesPanel({
                         </button>
                       )}
                     </div>
-                  ))}
+                    )
+                  )}
               </div>
             ))}
           </div>

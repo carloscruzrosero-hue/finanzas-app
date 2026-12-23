@@ -206,3 +206,18 @@ export function IconoCatalogo(props: IconProps) {
     </svg>
   );
 }
+
+// Auditoría: documento con lupa (revisión de registros).
+export function IconoAuditoria(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h4" />
+      <path d="M14 3v4h4" />
+      <path d="M18 7v3" />
+      <line x1="8" y1="9" x2="11" y2="9" />
+      <line x1="8" y1="13" x2="11" y2="13" />
+      <circle cx="16" cy="16" r="3" />
+      <line x1="18.2" y1="18.2" x2="21" y2="21" />
+    </svg>
+  );
+}

@@ -2337,3 +2337,122 @@ tr:last-child td {
     grid-column: 1;
   }
 }
+
+/* ---- Kanban: columnas minimizables (tarjetas de una línea) ---- */
+.fk-kanban-columna-encabezado {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.fk-kanban-columna-encabezado .fk-kanban-columna-titulo {
+  margin: 0;
+}
+
+.fk-kanban-toggle {
+  background: none;
+  border: 1px solid var(--fk-gray);
+  border-radius: 6px;
+  color: var(--fk-cyan);
+  font-size: 0.7rem;
+  padding: 2px 8px;
+  cursor: pointer;
+}
+
+.fk-kanban-toggle:hover {
+  border-color: var(--fk-cyan);
+}
+
+.fk-kanban-tarjeta-compacta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  margin-bottom: 6px;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.fk-kanban-compacta-titulo {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--fk-texto);
+}
+
+.fk-kanban-compacta-meta {
+  flex-shrink: 0;
+  max-width: 32%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.7rem;
+  color: var(--fk-texto-muted);
+}
+
+.fk-kanban-punto-vencida {
+  flex-shrink: 0;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--fk-critico);
+}
+
+/* ---- Auditoría ---- */
+.fk-auditoria-filtros {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+}
+
+.fk-auditoria-tabla td,
+.fk-auditoria-tabla th {
+  font-size: 0.84rem;
+  vertical-align: middle;
+}
+
+.fk-auditoria-ver {
+  padding: 4px 10px;
+  font-size: 0.76rem;
+  white-space: nowrap;
+}
+
+.fk-auditoria-accion {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  white-space: nowrap;
+  background: var(--fk-en-curso-fondo);
+  color: var(--fk-en-curso);
+}
+
+.fk-auditoria-accion-crear {
+  background: var(--fk-exito-fondo);
+  color: var(--fk-exito);
+}
+
+.fk-auditoria-accion-eliminar {
+  background: var(--fk-critico-fondo);
+  color: var(--fk-critico);
+}
+
+.fk-auditoria-fila-detalle > td {
+  background: rgba(2, 8, 20, 0.25);
+}
+
+.fk-auditoria-detalle {
+  width: 100%;
+}
+
+.fk-auditoria-detalle th,
+.fk-auditoria-detalle td {
+  font-size: 0.8rem;
+  padding: 4px 8px;
+  word-break: break-word;
+}
