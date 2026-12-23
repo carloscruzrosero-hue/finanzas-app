@@ -72,7 +72,7 @@ export default function Administracion() {
       passwordTemporal: "",
       rol: u.rol,
       activo: u.activo,
-      apps: u.accesos.map((a) => a.app),
+      apps: u.accesos.map((a) => a.app).filter((a) => a !== "BONDIA" || u.rol === "SUPERADMIN"),
       areas: u.areasRoles.map((a) => a.area),
     });
     setMostrarForm(true);
@@ -188,7 +188,11 @@ export default function Administracion() {
                 <label>Rol</label>
                 <select
                   value={form.rol}
-                  onChange={(e) => setForm({ ...form, rol: e.target.value as RolUsuario })}
+                  onChange={(e) => {
+                    const rol = e.target.value as RolUsuario;
+                    // Bondía es exclusivo de SUPERADMIN: al bajar de rol se quita el acceso.
+                    setForm({ ...form, rol, apps: rol === "SUPERADMIN" ? form.apps : form.apps.filter((a) => a !== "BONDIA") });
+                  }}
                   disabled={miUsuario?.rol !== "SUPERADMIN" && form.rol === "SUPERADMIN"}
                 >
                   {ROLES.filter((r) => r !== "SUPERADMIN" || miUsuario?.rol === "SUPERADMIN").map((r) => (
@@ -212,13 +216,26 @@ export default function Administracion() {
             <div className="field" style={{ marginTop: 12 }}>
               <label>Acceso a apps</label>
               <div style={{ display: "flex", gap: 16 }}>
-                {APPS.map((a) => (
-                  <label key={a} style={{ display: "flex", alignItems: "center", gap: 6, fontWeight: 400 }}>
-                    <input type="checkbox" checked={form.apps.includes(a)} onChange={() => setForm({ ...form, apps: alternar(form.apps, a) })} />
-                    {a}
-                  </label>
-                ))}
+                {APPS.map((a) => {
+                  // Bondía (finanzas personales) solo la otorga un SUPERADMIN y solo a otro
+                  // SUPERADMIN — el backend lo valida igual (ver validarAccesoBondia).
+                  const bloqueada = a === "BONDIA" && (form.rol !== "SUPERADMIN" ? true : !form.apps.includes(a) && miUsuario?.rol !== "SUPERADMIN");
+                  return (
+                    <label key={a} style={{ display: "flex", alignItems: "center", gap: 6, fontWeight: 400, opacity: bloqueada ? 0.5 : 1 }}>
+                      <input
+                        type="checkbox"
+                        checked={form.apps.includes(a)}
+                        disabled={bloqueada}
+                        onChange={() => setForm({ ...form, apps: alternar(form.apps, a) })}
+                      />
+                      {a}
+                    </label>
+                  );
+                })}
               </div>
+              <p className="text-muted" style={{ margin: "6px 0 0", fontSize: "0.8rem" }}>
+                El acceso a Bondía es exclusivo para superadministradores y solo lo puede otorgar el superadministrador.
+              </p>
             </div>
 
             {form.rol === "EDITOR" && (

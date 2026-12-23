@@ -34,6 +34,16 @@ function puedeOperarSobre(actor: RolUsuario, targetRolActual: RolUsuario, nuevoR
   return true;
 }
 
+// Bondía guarda finanzas personales (sin separación por usuario), así que su acceso queda
+// reservado a usuarios SUPERADMIN y solo un SUPERADMIN lo puede otorgar. Un ADMIN de
+// Fukutsu no puede dárselo a nadie, ni a sí mismo. Devuelve el mensaje de error, o null.
+function validarAccesoBondia(actorRol: RolUsuario, rolDestino: RolUsuario, apps: readonly string[]): string | null {
+  if (!apps.includes("BONDIA")) return null;
+  if (actorRol !== "SUPERADMIN") return "Solo el superadministrador puede otorgar acceso a Bondía.";
+  if (rolDestino !== "SUPERADMIN") return "El acceso a Bondía es exclusivo para usuarios superadministradores.";
+  return null;
+}
+
 router.get("/", async (_req, res, next) => {
   try {
     const usuarios = await prisma.user.findMany({ orderBy: { nombre: "asc" }, select: selectUsuario() });
@@ -58,6 +68,8 @@ router.post("/", async (req, res, next) => {
     if (datos.rol === "SUPERADMIN" && req.usuario!.rol !== "SUPERADMIN") {
       return res.status(403).json({ error: "Solo un superadmin puede crear otro superadmin." });
     }
+    const errorBondia = validarAccesoBondia(req.usuario!.rol, datos.rol, datos.apps);
+    if (errorBondia) return res.status(403).json({ error: errorBondia });
 
     const passwordHash = await hashPassword(datos.passwordTemporal);
     const nuevo = await prisma.user.create({
@@ -106,7 +118,12 @@ router.put("/:id", async (req, res, next) => {
       return res.status(403).json({ error: "No tiene permisos para modificar a este usuario." });
     }
 
-    const actualizado = await prisma.user.update({ where: { id }, data: datos, select: selectUsuario() });
+    // Si deja de ser SUPERADMIN, pierde también el acceso a Bondía (exclusivo de ese rol).
+    const pierdeBondia = datos.rol !== undefined && datos.rol !== "SUPERADMIN";
+    const actualizado = await prisma.$transaction(async (tx) => {
+      if (pierdeBondia) await tx.appAccess.deleteMany({ where: { userId: id, app: "BONDIA" } });
+      return tx.user.update({ where: { id }, data: datos, select: selectUsuario() });
+    });
 
     await registrarAuditoria({
       actorUserId: req.usuario!.id,
@@ -135,8 +152,15 @@ router.put("/:id/accesos", async (req, res, next) => {
       return res.status(403).json({ error: "No tiene permisos para modificar a este usuario." });
     }
 
-    const { apps } = accesosSchema.parse(req.body);
+    const datosAccesos = accesosSchema.parse(req.body);
     const anteriores = existente.accesos.map((a) => a.app);
+    // Agregar Bondía se valida; quitarlo siempre está permitido. A un usuario que no es
+    // SUPERADMIN y lo tenía de antes de esta regla se le quita al guardar sus accesos.
+    if (!anteriores.includes("BONDIA")) {
+      const errorBondia = validarAccesoBondia(req.usuario!.rol, existente.rol as RolUsuario, datosAccesos.apps);
+      if (errorBondia) return res.status(403).json({ error: errorBondia });
+    }
+    const apps = existente.rol === "SUPERADMIN" ? datosAccesos.apps : datosAccesos.apps.filter((a) => a !== "BONDIA");
 
     await prisma.$transaction([
       prisma.appAccess.deleteMany({ where: { userId: id } }),

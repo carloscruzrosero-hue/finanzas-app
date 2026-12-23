@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import * as XLSX from "xlsx";
 import { api, mensajeError } from "../services/api";
 import { Alerta } from "../components/Alerta";
 import { GraficoEvolutivo } from "../components/GraficoEvolutivo";
@@ -48,30 +47,47 @@ export default function Reportes() {
       const res = await api.get<Transaccion[]>("/reportes/detalle", { params: { desdeMes, desdeAnio, hastaMes, hastaAnio } });
       const detalle = res.data;
 
-      const hojaResumen = XLSX.utils.json_to_sheet(
-        resumen.map((r) => ({
-          Mes: `${nombreMes(r.mes)} ${r.anio}`,
-          Ingresos: r.totalIngresos,
-          Gastos: r.totalGastos,
-          "Saldo neto": r.saldoNeto,
-        }))
-      );
-      const hojaDetalle = XLSX.utils.json_to_sheet(
-        detalle.map((t) => ({
-          Fecha: formatoFecha(t.fecha),
-          Nombre: t.nombre,
-          Tipo: t.tipo,
-          Categoría: t.categoria?.nombre ?? "",
-          Cuenta: t.cuenta?.nombre ?? "",
-          Valor: t.valor,
-          Notas: t.descripcion ?? "",
-        }))
-      );
-
-      const libro = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(libro, hojaResumen, "Resumen mensual");
-      XLSX.utils.book_append_sheet(libro, hojaDetalle, "Detalle de movimientos");
-      XLSX.writeFile(libro, `reporte-finanzas-${desdeAnio}-${desdeMes}_a_${hastaAnio}-${hastaMes}.xlsx`);
+      // write-excel-file reemplaza a "xlsx" (SheetJS), cuya versión publicada en npm tiene
+      // vulnerabilidades sin parche. Se carga solo al exportar para no engordar el bundle.
+      // worker: false porque la CSP de vercel.json no permite workers desde blob:.
+      const { default: writeExcelFile } = await import("write-excel-file/browser");
+      // Formato "data" (filas de celdas): con varias hojas, el formato objects/columns de
+      // la librería falla en esta versión ("No `data` for sheet #1").
+      const encabezado = (titulos: string[]) => titulos.map((t) => ({ value: t, fontWeight: "bold" as const }));
+      await writeExcelFile(
+        [
+          {
+            sheet: "Resumen mensual",
+            columns: [{ width: 18 }, { width: 14 }, { width: 14 }, { width: 14 }],
+            data: [
+              encabezado(["Mes", "Ingresos", "Gastos", "Saldo neto"]),
+              ...resumen.map((r) => [
+                { value: `${nombreMes(r.mes)} ${r.anio}` },
+                { value: r.totalIngresos },
+                { value: r.totalGastos },
+                { value: r.saldoNeto },
+              ]),
+            ],
+          },
+          {
+            sheet: "Detalle de movimientos",
+            columns: [{ width: 14 }, { width: 30 }, { width: 10 }, { width: 20 }, { width: 20 }, { width: 12 }, { width: 30 }],
+            data: [
+              encabezado(["Fecha", "Nombre", "Tipo", "Categoría", "Cuenta", "Valor", "Notas"]),
+              ...detalle.map((t) => [
+                { value: formatoFecha(t.fecha) },
+                { value: t.nombre },
+                { value: t.tipo },
+                { value: t.categoria?.nombre ?? "" },
+                { value: t.cuenta?.nombre ?? "" },
+                { value: t.valor },
+                { value: t.descripcion ?? "" },
+              ]),
+            ],
+          },
+        ],
+        { worker: false }
+      ).toFile(`reporte-finanzas-${desdeAnio}-${desdeMes}_a_${hastaAnio}-${hastaMes}.xlsx`);
     } catch (err) {
       setError(mensajeError(err));
     } finally {

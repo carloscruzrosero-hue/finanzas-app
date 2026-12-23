@@ -62,7 +62,9 @@ router.post("/login", async (req, res, next) => {
     }
 
     const apps = usuario.accesos.map((a) => a.app as App);
-    if (!apps.includes(app)) {
+    // Bondía (finanzas personales) es exclusiva de SUPERADMIN: aunque un usuario tenga el
+    // acceso concedido de antes de esta regla, no puede entrar si no tiene ese rol.
+    if (!apps.includes(app) || (app === "BONDIA" && usuario.rol !== "SUPERADMIN")) {
       return res.status(403).json({ error: "No tiene acceso a esta aplicación." });
     }
 

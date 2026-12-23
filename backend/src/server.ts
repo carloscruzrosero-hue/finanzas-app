@@ -49,7 +49,10 @@ app.use("/api/proyectos", requireFukutsu, proyectosRoutes);
 app.use("/api/auditoria", requireFukutsu, requireRole("SUPERADMIN"), auditoriaRoutes);
 
 // Bondía: mismas rutas de siempre, ahora detrás de auth + acceso a la app BONDIA.
-const requireBondia = [requireAuth, requireSinCambioPendiente, requireAppAccess("BONDIA")];
+// Además del acceso a la app, Bondía exige rol SUPERADMIN (ver validarAccesoBondia en
+// usuarios.routes.ts): así un acceso otorgado antes de esa regla, o un token aún vigente
+// de alguien a quien se le cambió el rol, tampoco puede leer las finanzas personales.
+const requireBondia = [requireAuth, requireSinCambioPendiente, requireAppAccess("BONDIA"), requireRole("SUPERADMIN")];
 app.use("/api/cuentas", requireBondia, cuentasRoutes);
 app.use("/api/categorias", requireBondia, categoriasRoutes);
 app.use("/api/transacciones", requireBondia, transaccionesRoutes);
