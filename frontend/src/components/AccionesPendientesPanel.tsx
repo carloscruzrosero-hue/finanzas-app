@@ -737,45 +737,25 @@ export function AccionesPendientesPanel({
           <p className="text-muted">No hay acciones registradas con estos filtros.</p>
         </div>
       ) : vista === "lista" ? (
-        acciones.map((accion) => (
-          <div className="fk-card" key={accion.id}>
-            <div className="flex-between">
-              <div>
-                <p style={{ fontWeight: 600, margin: "0 0 4px" }}>{accion.titulo}</p>
-                <p className="text-muted" style={{ margin: 0, fontSize: "0.82rem" }}>
-                  Responsable: {accion.responsable} · Compromiso: {fechaOTexto(accion.fechaCompromiso)} · Avance:{" "}
-                  {accion.pctAvance}%
-                  {accion.subtareas.length > 0 &&
-                    ` (${accion.subtareas.filter((s) => s.completada).length}/${accion.subtareas.length} subtareas)`}
-                </p>
-                <ListaDependencias dependencias={accion.dependencias} />
-              </div>
-              <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+        <div className="fk-card" style={{ padding: 0 }}>
+          <div className="fk-acciones-lista">
+            {acciones.map((accion) => (
+              <div className="fk-accion-fila" key={accion.id} onClick={() => abrirDetalle(accion.id)}>
+                {accion.vencida && <span className="fk-kanban-punto-vencida" title="Vencida" />}
+                <span className="fk-accion-fila-titulo">{accion.titulo}</span>
+                <span className="fk-accion-fila-meta">{accion.responsable}</span>
+                {accion.subtareas.length > 0 && (
+                  <span className="fk-accion-fila-meta">
+                    {accion.subtareas.filter((s) => s.completada).length}/{accion.subtareas.length} subtareas
+                  </span>
+                )}
                 <span className={`fk-badge-estado fk-badge-estado-${accion.estado.toLowerCase()}`}>
                   {ESTADOS_ACCION_LABEL[accion.estado]}
                 </span>
-                {accion.vencida && <span className="fk-badge-vencida">Vencida</span>}
               </div>
-            </div>
-            {accion.descripcion && <p style={{ marginTop: 10, fontSize: "0.88rem" }}>{accion.descripcion}</p>}
-            <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
-              {puedeEditar && (
-                <button className="btn btn-secondary" onClick={() => editar(accion)}>
-                  Editar
-                </button>
-              )}
-              {puedeEditar && (
-                <button className="btn btn-danger" onClick={() => eliminarAccion(accion)}>
-                  Eliminar
-                </button>
-              )}
-              <button className="btn btn-secondary" onClick={() => abrirDetalle(accion.id)}>
-                Subtareas ({accion.subtareas.filter((s) => s.completada).length}/{accion.subtareas.length}) ·
-                Comentarios ({accion.comentarios.length})
-              </button>
-            </div>
+            ))}
           </div>
-        ))
+        </div>
       ) : (
         <div>
           <div className="fk-kanban">

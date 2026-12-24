@@ -2402,6 +2402,50 @@ tr:last-child td {
   background: var(--fk-critico);
 }
 
+/* Vista "Lista" de Acciones pendientes: una fila angosta por acción (antes era una
+   tarjeta completa con los botones Editar/Eliminar/Subtareas siempre visibles, que
+   llenaba la pantalla con una sola actividad) — el clic abre el modal de detalle, que
+   ya trae Editar/Eliminar en su encabezado y las subtareas/comentarios en el cuerpo. */
+.fk-acciones-lista {
+  display: flex;
+  flex-direction: column;
+}
+
+.fk-accion-fila {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  border-top: 1px solid var(--fk-gray);
+  cursor: pointer;
+  transition: background 0.12s ease;
+}
+
+.fk-accion-fila:first-child {
+  border-top: none;
+}
+
+.fk-accion-fila:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.fk-accion-fila-titulo {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+  color: var(--fk-texto);
+}
+
+.fk-accion-fila-meta {
+  flex-shrink: 0;
+  font-size: 0.78rem;
+  color: var(--fk-texto-muted);
+  white-space: nowrap;
+}
+
 /* ---- Auditoría ---- */
 .fk-auditoria-filtros {
   display: grid;
