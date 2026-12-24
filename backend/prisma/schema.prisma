@@ -32,13 +32,13 @@ model Cuenta {
 // Soporta un nivel de subcategoría (ej. "Alimentación" -> "Supermercado") vía
 // categoriaPadreId auto-referenciado. Una categoría raíz tiene categoriaPadreId = null.
 model CategoriaGasto {
-  id               Int             @id @default(autoincrement())
+  id               Int              @id @default(autoincrement())
   nombre           String
   tipo             String // GASTO | INGRESO
   color            String?
   icono            String?
   categoriaPadreId Int?
-  categoriaPadre   CategoriaGasto? @relation("Subcategorias", fields: [categoriaPadreId], references: [id], onDelete: Cascade)
+  categoriaPadre   CategoriaGasto?  @relation("Subcategorias", fields: [categoriaPadreId], references: [id], onDelete: Cascade)
   subcategorias    CategoriaGasto[] @relation("Subcategorias")
 
   transacciones            Transaccion[]
@@ -53,30 +53,30 @@ model CategoriaGasto {
 // reportes mensuales; no necesariamente coincide con el mes calendario de "fecha" si
 // el usuario decide imputar un movimiento a otro periodo.
 model Transaccion {
-  id          Int      @id @default(autoincrement())
+  id          Int            @id @default(autoincrement())
   nombre      String // nombre del gasto/ingreso, para identificarlo en los listados
   tipo        String // GASTO | INGRESO
   categoriaId Int
   categoria   CategoriaGasto @relation(fields: [categoriaId], references: [id])
   cuentaId    Int
-  cuenta      Cuenta   @relation(fields: [cuentaId], references: [id])
+  cuenta      Cuenta         @relation(fields: [cuentaId], references: [id])
   valor       Float
   fecha       DateTime
   descripcion String?
   mes         Int
   anio        Int
-  estado      String   @default("PENDIENTE") // PENDIENTE | CONFIRMADA
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  estado      String         @default("PENDIENTE") // PENDIENTE | CONFIRMADA
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
 
   // Trazabilidad de origen: si esta transacción fue generada automáticamente por una
   // orden permanente (replicación mensual/quincenal/anual) o al ejecutar una
   // transacción programada, en vez de haberse creado manualmente. Sirve además para
   // no duplicar la generación de un mismo periodo.
   ordenPermanenteId       Int?
-  ordenPermanente         OrdenPermanente?        @relation(fields: [ordenPermanenteId], references: [id])
-  transaccionProgramadaId Int?                     @unique
-  transaccionProgramada   TransaccionProgramada?   @relation(fields: [transaccionProgramadaId], references: [id])
+  ordenPermanente         OrdenPermanente?       @relation(fields: [ordenPermanenteId], references: [id])
+  transaccionProgramadaId Int?                   @unique
+  transaccionProgramada   TransaccionProgramada? @relation(fields: [transaccionProgramadaId], references: [id])
 
   pagoDeuda PagoDeuda?
 
@@ -90,20 +90,20 @@ model Transaccion {
 // Representa pagos/cobros fijos recurrentes (arriendo, suscripciones, nómina, etc.)
 // que se replican automáticamente cada periodo mientras estén activos.
 model OrdenPermanente {
-  id           Int      @id @default(autoincrement())
+  id           Int            @id @default(autoincrement())
   nombre       String
   categoriaId  Int
   categoria    CategoriaGasto @relation(fields: [categoriaId], references: [id])
   cuentaId     Int
-  cuenta       Cuenta   @relation(fields: [cuentaId], references: [id])
+  cuenta       Cuenta         @relation(fields: [cuentaId], references: [id])
   valor        Float
   diaCobroPago Int
-  frecuencia   String   @default("MENSUAL") // MENSUAL | QUINCENAL | ANUAL
-  activa       Boolean  @default(true)
+  frecuencia   String         @default("MENSUAL") // MENSUAL | QUINCENAL | ANUAL
+  activa       Boolean        @default(true)
   fechaInicio  DateTime
   fechaFin     DateTime?
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
 
   transaccionesGeneradas Transaccion[]
 
@@ -115,17 +115,17 @@ model OrdenPermanente {
 // Movimientos puntuales a futuro que aún no han ocurrido (a diferencia de
 // OrdenPermanente, que es recurrente).
 model TransaccionProgramada {
-  id              Int      @id @default(autoincrement())
+  id              Int            @id @default(autoincrement())
   nombre          String
   categoriaId     Int
   categoria       CategoriaGasto @relation(fields: [categoriaId], references: [id])
   cuentaId        Int
-  cuenta          Cuenta   @relation(fields: [cuentaId], references: [id])
+  cuenta          Cuenta         @relation(fields: [cuentaId], references: [id])
   valor           Float
   fechaProgramada DateTime
-  estado          String   @default("PENDIENTE") // PENDIENTE | EJECUTADA | CANCELADA
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  estado          String         @default("PENDIENTE") // PENDIENTE | EJECUTADA | CANCELADA
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
 
   transaccionGenerada Transaccion?
 
@@ -204,17 +204,17 @@ model PagoDeuda {
 // para qué app(s) puede usar cada uno). intentosFallidos/bloqueadoHasta implementan el
 // bloqueo temporal tras 5 intentos fallidos de login (ver auth.routes.ts).
 model User {
-  id                  Int         @id @default(autoincrement())
+  id                  Int       @id @default(autoincrement())
   nombre              String
-  email               String      @unique
+  email               String    @unique
   passwordHash        String
-  rol                 String      @default("LECTOR") // SUPERADMIN | ADMIN | EDITOR | LECTOR
-  activo              Boolean     @default(true)
-  debeCambiarPassword Boolean     @default(true)
-  intentosFallidos    Int         @default(0)
+  rol                 String    @default("LECTOR") // SUPERADMIN | ADMIN | EDITOR | LECTOR
+  activo              Boolean   @default(true)
+  debeCambiarPassword Boolean   @default(true)
+  intentosFallidos    Int       @default(0)
   bloqueadoHasta      DateTime?
-  createdAt           DateTime    @default(now())
-  updatedAt           DateTime    @updatedAt
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
 
   accesos    AppAccess[]
   areasRoles UserAreaRole[]
@@ -309,23 +309,24 @@ model IndicatorValue {
 // desactualizada sin depender de un job. indicatorId es opcional y SetNull al borrar el
 // indicador para no perder el historial de la acción.
 model Action {
-  id               Int       @id @default(autoincrement())
-  titulo           String
-  descripcion      String?
-  area             String // ver AREAS en utils/constants.ts
-  indicatorId      Int?
-  indicator        Indicator? @relation(fields: [indicatorId], references: [id], onDelete: SetNull)
-  responsable      String
-  fechaCreacion    DateTime  @default(now())
-  fechaCompromiso  DateTime?
-  estado           String    @default("ABIERTA") // ABIERTA | EN_CURSO | BLOQUEADA | CERRADA
-  pctAvance        Int       @default(0)
-  dependencias     String? // texto libre: otra área/persona de quien depende esta acción
-  createdAt        DateTime  @default(now())
-  updatedAt        DateTime  @updatedAt
+  id              Int        @id @default(autoincrement())
+  titulo          String
+  descripcion     String?
+  area            String // ver AREAS en utils/constants.ts
+  indicatorId     Int?
+  indicator       Indicator? @relation(fields: [indicatorId], references: [id], onDelete: SetNull)
+  responsable     String
+  fechaCreacion   DateTime   @default(now())
+  fechaCompromiso DateTime?
+  estado          String     @default("ABIERTA") // ABIERTA | EN_CURSO | BLOQUEADA | CERRADA
+  pctAvance       Int        @default(0)
+  dependencias    String? // texto libre: otra área/persona de quien depende esta acción
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
 
   comentarios ActionComment[]
   subtareas   ActionSubtask[]
+  riesgos     RiskAction[]
 
   @@index([area])
   @@index([indicatorId])
@@ -352,13 +353,13 @@ model ActionSubtask {
 
 // Comentarios con fecha de una acción (ver sección 7: "comentarios con fecha").
 model ActionComment {
-  id            Int      @id @default(autoincrement())
-  actionId      Int
-  action        Action   @relation(fields: [actionId], references: [id], onDelete: Cascade)
-  autorUserId   Int?
-  autorNombre   String
-  comentario    String
-  fecha         DateTime @default(now())
+  id          Int      @id @default(autoincrement())
+  actionId    Int
+  action      Action   @relation(fields: [actionId], references: [id], onDelete: Cascade)
+  autorUserId Int?
+  autorNombre String
+  comentario  String
+  fecha       DateTime @default(now())
 
   @@index([actionId])
   @@map("action_comments")
@@ -439,4 +440,60 @@ model AuditLog {
 
   @@index([entidad, entidadId])
   @@map("audit_log")
+}
+
+// Paleta (catálogo) de áreas de la organización, administrable por el SUPERADMIN desde
+// Parámetros: Tecnología, Data, Reaseguros... más los equipos de Fukutsu. Se usa en las
+// listas desplegables (área de una dependencia, área relacionada de un riesgo). NO
+// reemplaza a AREAS (utils/constants.ts): esos siguen siendo los equipos con página,
+// permisos e indicadores. No se borran áreas, se desactivan, para no dejar referencias
+// huérfanas en dependencias o riesgos ya registrados.
+model AreaCatalogo {
+  id        Int      @id @default(autoincrement())
+  nombre    String   @unique
+  activo    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  riesgos Risk[]
+
+  @@map("catalogo_areas")
+}
+
+// Riesgos de un equipo (pestaña "Riesgos" de cada área). nivel no se guarda: se deriva de
+// probabilidad × impacto al leer (ver riesgos.routes.ts). Se mitigan con acciones
+// pendientes ya existentes (RiskAction), de cualquier equipo.
+model Risk {
+  id                  Int           @id @default(autoincrement())
+  titulo              String
+  descripcion         String?
+  area                String // equipo dueño — ver AREAS en utils/constants.ts
+  areaRelacionadaId   Int?
+  areaRelacionada     AreaCatalogo? @relation(fields: [areaRelacionadaId], references: [id], onDelete: SetNull)
+  probabilidad        String        @default("MEDIA") // BAJA | MEDIA | ALTA
+  impacto             String        @default("MEDIO") // BAJO | MEDIO | ALTO
+  estado              String        @default("ABIERTO") // ABIERTO | EN_MITIGACION | CERRADO
+  responsable         String
+  fechaIdentificacion DateTime      @default(now())
+  fechaCierre         DateTime?
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+
+  acciones RiskAction[]
+
+  @@index([area])
+  @@map("risks")
+}
+
+// Vínculo riesgo ↔ acción que lo mitiga. Se borra solo si se borra el riesgo o la acción.
+model RiskAction {
+  riskId    Int
+  risk      Risk     @relation(fields: [riskId], references: [id], onDelete: Cascade)
+  actionId  Int
+  action    Action   @relation(fields: [actionId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@id([riskId, actionId])
+  @@index([actionId])
+  @@map("risk_actions")
 }

@@ -3,11 +3,12 @@ import type { DragEvent, FormEvent } from "react";
 import { api, mensajeError } from "../services/api";
 import { Alerta } from "./Alerta";
 import { IconoDependencia } from "./IconosFukutsu";
-import { AREAS, AREAS_LABEL, ESTADOS_ACCION, ESTADOS_ACCION_LABEL } from "../types/fukutsu";
+import { ESTADOS_ACCION, ESTADOS_ACCION_LABEL } from "../types/fukutsu";
 import type {
   Action,
   ActionSubtask,
   Area,
+  AreaCatalogo,
   DependenciaAccion,
   EstadoAccion,
   Indicator,
@@ -99,6 +100,7 @@ export function AccionesPendientesPanel({
   const [filtroResponsable, setFiltroResponsable] = useState("");
   const [detalleId, setDetalleId] = useState<number | null>(null);
   const [responsables, setResponsables] = useState<UsuarioResponsable[]>([]);
+  const [paletaAreas, setPaletaAreas] = useState<AreaCatalogo[]>([]);
   const [subtareaEnEdicion, setSubtareaEnEdicion] = useState<SubtareaEnEdicion | null>(null);
   const [guardandoSubtarea, setGuardandoSubtarea] = useState(false);
   const [nuevoComentario, setNuevoComentario] = useState("");
@@ -127,6 +129,10 @@ export function AccionesPendientesPanel({
     api
       .get<UsuarioResponsable[]>("/acciones/responsables")
       .then((res) => setResponsables(res.data))
+      .catch((err) => setError(mensajeError(err)));
+    api
+      .get<AreaCatalogo[]>("/areas-catalogo")
+      .then((res) => setPaletaAreas(res.data))
       .catch((err) => setError(mensajeError(err)));
   }, []);
 
@@ -646,12 +652,16 @@ export function AccionesPendientesPanel({
                         value={d.persona}
                         onChange={(e) => actualizarDependencia(i, { persona: e.target.value })}
                       />
-                      <input
-                        placeholder="Área (ej. Tecnología)"
-                        list="fk-areas-dependencia"
-                        value={d.area}
-                        onChange={(e) => actualizarDependencia(i, { area: e.target.value })}
-                      />
+                      <select value={d.area} onChange={(e) => actualizarDependencia(i, { area: e.target.value })}>
+                        <option value="">Área de la que depende…</option>
+                        {/* Un área escrita a mano antes de existir la paleta se conserva como opción. */}
+                        {d.area && !paletaAreas.some((a) => a.nombre === d.area) && <option value={d.area}>{d.area} (fuera de la paleta)</option>}
+                        {paletaAreas.map((a) => (
+                          <option key={a.id} value={a.nombre}>
+                            {a.nombre}
+                          </option>
+                        ))}
+                      </select>
                       <button
                         type="button"
                         className="fk-subtarea-borrar"
@@ -662,11 +672,6 @@ export function AccionesPendientesPanel({
                       </button>
                     </div>
                   ))}
-                  <datalist id="fk-areas-dependencia">
-                    {AREAS.map((a) => (
-                      <option key={a} value={AREAS_LABEL[a]} />
-                    ))}
-                  </datalist>
                   <div>
                     <button
                       type="button"

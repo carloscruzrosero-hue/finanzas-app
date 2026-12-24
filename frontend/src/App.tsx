@@ -11,6 +11,7 @@ import AreaPage from "./pages/fukutsu/AreaPage";
 import Proyectos from "./pages/fukutsu/Proyectos";
 import Administracion from "./pages/fukutsu/Administracion";
 import AuditoriaFukutsu from "./pages/fukutsu/Auditoria";
+import ParametrosFukutsu from "./pages/fukutsu/Parametros";
 import CatalogoIndicadores from "./pages/fukutsu/CatalogoIndicadores";
 import Dashboard from "./pages/Dashboard";
 import Cuentas from "./pages/Cuentas";
@@ -57,6 +58,7 @@ export default function App() {
             </Route>
             <Route element={<RutaProtegida app="FUKUTSU" rolesPermitidos={["SUPERADMIN"]} />}>
               <Route path="/fukutsu/auditoria" element={<AuditoriaFukutsu />} />
+              <Route path="/fukutsu/parametros" element={<ParametrosFukutsu />} />
             </Route>
           </Route>
         </Route>

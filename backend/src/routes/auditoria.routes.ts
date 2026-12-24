@@ -23,7 +23,7 @@ const filtrosSchema = z.object({
 // frontend usa lo que haya en valorAnterior/valorNuevo.
 async function resolverNombres(logs: { entidad: string; entidadId: number | null }[]) {
   const ids = (entidad: string) => [...new Set(logs.filter((l) => l.entidad === entidad && l.entidadId !== null).map((l) => l.entidadId!))];
-  const [acciones, indicadores, proyectos, usuarios, valores] = await Promise.all([
+  const [acciones, indicadores, proyectos, usuarios, valores, riesgos, areasCat] = await Promise.all([
     prisma.action.findMany({ where: { id: { in: ids("Action") } }, select: { id: true, titulo: true } }),
     prisma.indicator.findMany({ where: { id: { in: ids("Indicator") } }, select: { id: true, nombre: true } }),
     prisma.project.findMany({ where: { id: { in: ids("Project") } }, select: { id: true, nombre: true } }),
@@ -35,6 +35,8 @@ async function resolverNombres(logs: { entidad: string; entidadId: number | null
       where: { id: { in: ids("IndicatorValue") } },
       select: { id: true, anio: true, mes: true, indicator: { select: { nombre: true } } },
     }),
+    prisma.risk.findMany({ where: { id: { in: ids("Risk") } }, select: { id: true, titulo: true } }),
+    prisma.areaCatalogo.findMany({ where: { id: { in: ids("AreaCatalogo") } }, select: { id: true, nombre: true } }),
   ]);
   const nombres = new Map<string, string>();
   acciones.forEach((a) => nombres.set(`Action:${a.id}`, a.titulo));
@@ -42,6 +44,8 @@ async function resolverNombres(logs: { entidad: string; entidadId: number | null
   proyectos.forEach((p) => nombres.set(`Project:${p.id}`, p.nombre));
   usuarios.forEach((u) => ["Usuario", "AppAccess", "UserAreaRole"].forEach((e) => nombres.set(`${e}:${u.id}`, u.nombre)));
   valores.forEach((v) => nombres.set(`IndicatorValue:${v.id}`, `${v.indicator.nombre} (${String(v.mes).padStart(2, "0")}/${v.anio})`));
+  riesgos.forEach((r) => nombres.set(`Risk:${r.id}`, r.titulo));
+  areasCat.forEach((a) => nombres.set(`AreaCatalogo:${a.id}`, a.nombre));
   return nombres;
 }
 

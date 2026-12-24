@@ -8,6 +8,8 @@ import usuariosRoutes from "./routes/usuarios.routes";
 import indicadoresRoutes from "./routes/indicadores.routes";
 import accionesRoutes from "./routes/acciones.routes";
 import proyectosRoutes from "./routes/proyectos.routes";
+import riesgosRoutes from "./routes/riesgos.routes";
+import areasCatalogoRoutes from "./routes/areasCatalogo.routes";
 import auditoriaRoutes from "./routes/auditoria.routes";
 import cuentasRoutes from "./routes/cuentas.routes";
 import categoriasRoutes from "./routes/categorias.routes";
@@ -43,6 +45,8 @@ const requireFukutsu = [requireAuth, requireSinCambioPendiente, requireAppAccess
 app.use("/api/indicadores", requireFukutsu, indicadoresRoutes);
 app.use("/api/acciones", requireFukutsu, accionesRoutes);
 app.use("/api/proyectos", requireFukutsu, proyectosRoutes);
+app.use("/api/riesgos", requireFukutsu, riesgosRoutes);
+app.use("/api/areas-catalogo", requireFukutsu, areasCatalogoRoutes);
 
 // Registro de auditoría de Fukutsu: solo SUPERADMIN (ni siquiera ADMIN), porque incluye
 // los cambios que hacen los propios administradores.

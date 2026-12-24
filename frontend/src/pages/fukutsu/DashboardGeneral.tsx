@@ -4,10 +4,11 @@ import { api, mensajeError } from "../../services/api";
 import { Alerta } from "../../components/Alerta";
 import { IconoDependencia } from "../../components/IconosFukutsu";
 import { DependenciasPorAreaDestino } from "../../components/DependenciasPorAreaDestino";
+import { RiesgosDashboard } from "../../components/RiesgosDashboard";
 import { COLOR_SEMAFORO, GaugeOdometro } from "../../components/GaugeOdometro";
 import { ICONO_AREA } from "../../utils/iconosFukutsu";
 import { AREAS, AREAS_LABEL, ESTADOS_ACCION_ABIERTOS, ESTADOS_PROYECTO_EN_RIESGO, ESTADOS_PROYECTO_LABEL, textoDependencia } from "../../types/fukutsu";
-import type { Action, Area, Indicator, IndicatorValue, Project } from "../../types/fukutsu";
+import type { Action, Area, Indicator, IndicatorValue, Project, Riesgo } from "../../types/fukutsu";
 import { nombreMes } from "../../utils/formato";
 import { calcularPctAvance, calcularSemaforo, formatoIndicador, valorDelMes } from "../../utils/indicadores";
 import type { Semaforo } from "../../utils/indicadores";
@@ -20,6 +21,7 @@ export default function DashboardGeneral() {
   const [valores, setValores] = useState<IndicatorValue[]>([]);
   const [acciones, setAcciones] = useState<Action[]>([]);
   const [proyectos, setProyectos] = useState<Project[]>([]);
+  const [riesgos, setRiesgos] = useState<Riesgo[]>([]);
   const [responsablesPorArea, setResponsablesPorArea] = useState<Record<Area, string[]>>({} as Record<Area, string[]>);
   const [error, setError] = useState("");
   const [filtroAnio, setFiltroAnio] = useState(HOY.getFullYear());
@@ -71,6 +73,10 @@ export default function DashboardGeneral() {
     api
       .get<Project[]>("/proyectos")
       .then((res) => setProyectos(res.data))
+      .catch((err) => setError(mensajeError(err)));
+    api
+      .get<Riesgo[]>("/riesgos")
+      .then((res) => setRiesgos(res.data))
       .catch((err) => setError(mensajeError(err)));
     api
       .get<Record<Area, string[]>>("/indicadores/responsables")
@@ -125,6 +131,8 @@ export default function DashboardGeneral() {
     return grupos;
   })();
   const accionesVencidasLista = acciones.filter((a) => a.vencida);
+  const riesgosVigentes = riesgos.filter((r) => r.estado !== "CERRADO");
+  const riesgosAltosVigentes = riesgosVigentes.filter((r) => r.nivel === "ALTO");
 
   const proyectosEnRiesgo = proyectos.filter((p) => ESTADOS_PROYECTO_EN_RIESGO.includes(p.estado));
 
@@ -176,6 +184,12 @@ export default function DashboardGeneral() {
         <div className="fk-stat-tile fk-stat-tile-en-curso">
           <p className="fk-stat-tile-valor">{totalAbiertas}</p>
           <p className="fk-stat-tile-label">Acciones abiertas</p>
+        </div>
+        <div className={`fk-stat-tile fk-stat-tile-${riesgosAltosVigentes.length > 0 ? "rojo" : riesgosVigentes.length > 0 ? "amarillo" : "verde"}`}>
+          <p className="fk-stat-tile-valor">{riesgosVigentes.length}</p>
+          <p className="fk-stat-tile-label">
+            Riesgos abiertos · {riesgos.length - riesgosVigentes.length} cerrados
+          </p>
         </div>
       </div>
 
@@ -252,6 +266,25 @@ export default function DashboardGeneral() {
                   <span className="fk-alerta-detalle">
                     {AREAS_LABEL[a.area]} · {a.responsable}
                     {a.fechaCompromiso && ` · compromiso ${new Date(a.fechaCompromiso).toLocaleDateString("es-EC")}`}
+                  </span>
+                </div>
+              ))
+            )}
+          </div>
+          <div className="fk-alerta-grupo fk-alerta-grupo-rojo">
+            <p className="fk-alerta-grupo-titulo">
+              <span className="fk-alerta-icono" aria-hidden="true">!</span> Riesgos de nivel alto ({riesgosAltosVigentes.length})
+            </p>
+            {riesgosAltosVigentes.length === 0 ? (
+              <p className="text-muted fk-alerta-vacia">No hay riesgos de nivel alto vigentes.</p>
+            ) : (
+              riesgosAltosVigentes.map((r) => (
+                <div className="fk-alerta-item" key={r.id}>
+                  <Link className="fk-alerta-nombre" to={`/fukutsu/areas/${r.area}?tab=riesgos`}>
+                    {r.titulo}
+                  </Link>
+                  <span className="fk-alerta-detalle">
+                    {AREAS_LABEL[r.area]} · {r.responsable} · {r.acciones.length === 0 ? "sin acciones de mitigación" : `${r.acciones.length} acción(es) de mitigación`}
                   </span>
                 </div>
               ))
@@ -395,6 +428,13 @@ export default function DashboardGeneral() {
             );
           })
         )}
+      </div>
+
+      <div className="fk-card">
+        <h3 className="titulo-icono" style={{ marginTop: 0 }}>
+          Riesgos
+        </h3>
+        <RiesgosDashboard riesgos={riesgos} />
       </div>
 
       <div className="fk-card">

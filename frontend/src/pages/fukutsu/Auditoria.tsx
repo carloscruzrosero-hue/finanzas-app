@@ -39,6 +39,8 @@ const ENTIDAD_LABEL: Record<string, string> = {
   Usuario: "Usuario",
   AppAccess: "Acceso a apps",
   UserAreaRole: "Áreas de usuario",
+  Risk: "Riesgo",
+  AreaCatalogo: "Paleta de áreas",
 };
 
 const ACCION_LABEL: Record<string, string> = {

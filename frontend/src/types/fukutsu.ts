@@ -202,3 +202,54 @@ export interface RegistroAuditoria {
   valorNuevo: Record<string, unknown> | null;
   fecha: string;
 }
+
+// Paleta de áreas (Parámetros, administrada por el SUPERADMIN).
+export interface AreaCatalogo {
+  id: number;
+  nombre: string;
+  activo: boolean;
+}
+
+export const ESTADOS_RIESGO = ["ABIERTO", "EN_MITIGACION", "CERRADO"] as const;
+export type EstadoRiesgo = (typeof ESTADOS_RIESGO)[number];
+export const ESTADOS_RIESGO_LABEL: Record<EstadoRiesgo, string> = {
+  ABIERTO: "Abierto",
+  EN_MITIGACION: "En mitigación",
+  CERRADO: "Cerrado",
+};
+export const PROBABILIDADES_RIESGO = ["BAJA", "MEDIA", "ALTA"] as const;
+export type ProbabilidadRiesgo = (typeof PROBABILIDADES_RIESGO)[number];
+export const PROBABILIDAD_LABEL: Record<ProbabilidadRiesgo, string> = { BAJA: "Baja", MEDIA: "Media", ALTA: "Alta" };
+export const IMPACTOS_RIESGO = ["BAJO", "MEDIO", "ALTO"] as const;
+export type ImpactoRiesgo = (typeof IMPACTOS_RIESGO)[number];
+export const IMPACTO_LABEL: Record<ImpactoRiesgo, string> = { BAJO: "Bajo", MEDIO: "Medio", ALTO: "Alto" };
+export type NivelRiesgo = "BAJO" | "MEDIO" | "ALTO";
+export const NIVEL_RIESGO_LABEL: Record<NivelRiesgo, string> = { BAJO: "Bajo", MEDIO: "Medio", ALTO: "Alto" };
+
+export interface AccionMitigacion {
+  id: number;
+  titulo: string;
+  area: Area;
+  estado: EstadoAccion;
+  responsable: string;
+  fechaCompromiso: string | null;
+  pctAvance: number;
+  vencida: boolean;
+}
+
+export interface Riesgo {
+  id: number;
+  titulo: string;
+  descripcion: string | null;
+  area: Area;
+  areaRelacionadaId: number | null;
+  areaRelacionada: { id: number; nombre: string } | null;
+  probabilidad: ProbabilidadRiesgo;
+  impacto: ImpactoRiesgo;
+  nivel: NivelRiesgo;
+  estado: EstadoRiesgo;
+  responsable: string;
+  fechaIdentificacion: string;
+  fechaCierre: string | null;
+  acciones: AccionMitigacion[];
+}

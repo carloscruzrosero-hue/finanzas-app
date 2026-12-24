@@ -67,5 +67,9 @@ export type EstadoProyecto = (typeof ESTADOS_PROYECTO)[number];
 // estos dos estados, no es un flag propio.
 export const ESTADOS_PROYECTO_EN_RIESGO: readonly EstadoProyecto[] = ["EN_RIESGO", "ATRASADO"];
 
+export const ESTADOS_RIESGO = ["ABIERTO", "EN_MITIGACION", "CERRADO"] as const;
+export const PROBABILIDADES_RIESGO = ["BAJA", "MEDIA", "ALTA"] as const;
+export const IMPACTOS_RIESGO = ["BAJO", "MEDIO", "ALTO"] as const;
+
 export const ESTADOS_HITO = ["PENDIENTE", "EN_CURSO", "COMPLETADO"] as const;
 export type EstadoHito = (typeof ESTADOS_HITO)[number];

@@ -5,6 +5,7 @@ import { api, mensajeError } from "../../services/api";
 import { Alerta } from "../../components/Alerta";
 import { GraficoTendenciaIndicador } from "../../components/GraficoTendenciaIndicador";
 import { AccionesPendientesPanel } from "../../components/AccionesPendientesPanel";
+import { RiesgosPanel } from "../../components/RiesgosPanel";
 import { usuarioActual } from "../../components/RutaProtegida";
 import { iconoParaIndicador } from "../../utils/iconosFukutsu";
 import { AREAS_LABEL, ESTADOS_ACCION_ABIERTOS } from "../../types/fukutsu";
@@ -27,7 +28,7 @@ import type { Semaforo, Variacion } from "../../utils/indicadores";
 
 const HOY = new Date();
 const ANIO_INICIO = 2025;
-const TABS = ["tablero", "ingreso", "acciones"] as const;
+const TABS = ["tablero", "ingreso", "acciones", "riesgos"] as const;
 type Tab = (typeof TABS)[number];
 
 function tabInicial(valor: string | null): Tab {
@@ -297,6 +298,9 @@ export default function AreaPage() {
         <button className={`fk-tab ${tab === "acciones" ? "active" : ""}`} onClick={() => setTab("acciones")}>
           Acciones pendientes
         </button>
+        <button className={`fk-tab ${tab === "riesgos" ? "active" : ""}`} onClick={() => setTab("riesgos")}>
+          Riesgos
+        </button>
       </div>
 
       {tab === "tablero" &&
@@ -470,6 +474,7 @@ export default function AreaPage() {
         ))}
 
       {tab === "acciones" && <AccionesPendientesPanel area={areaValida} indicadores={indicadores} puedeEditar={puedeEditar} />}
+      {tab === "riesgos" && <RiesgosPanel area={areaValida} puedeEditar={puedeEditar} />}
     </div>
   );
 }

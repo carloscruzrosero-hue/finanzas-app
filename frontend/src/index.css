@@ -2637,3 +2637,264 @@ tr:last-child td {
 .fk-dep-deep-dive th {
   font-size: 0.82rem;
 }
+
+/* ---- Riesgos y Parámetros ---- */
+.fk-parametros-nueva {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+
+.fk-parametros-nueva input {
+  flex: 1;
+  min-width: 200px;
+}
+
+.fk-riesgo-contadores {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.fk-riesgo-contador {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 96px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--fk-gray);
+  background: var(--fk-navy-oscuro);
+  color: var(--fk-texto);
+  cursor: pointer;
+}
+
+.fk-riesgo-contador.activo {
+  border-color: var(--fk-cyan);
+}
+
+.fk-riesgo-contador-valor {
+  font-size: 1.3rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.fk-riesgo-contador-label {
+  font-size: 0.75rem;
+  color: var(--fk-texto-muted);
+}
+
+.fk-riesgos-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.fk-riesgo-card {
+  background: var(--fk-navy-oscuro);
+  border: 1px solid var(--fk-gray);
+  border-left: 4px solid var(--fk-pendiente);
+  border-radius: 8px;
+  padding: 12px 14px;
+}
+
+.fk-riesgo-card-alto {
+  border-left-color: var(--fk-critico);
+}
+
+.fk-riesgo-card-medio {
+  border-left-color: var(--fk-atencion);
+}
+
+.fk-riesgo-card-bajo {
+  border-left-color: var(--fk-exito);
+}
+
+.fk-riesgo-resumen {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 12px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.fk-riesgo-resumen::-webkit-details-marker {
+  display: none;
+}
+
+.fk-riesgo-resumen .fk-riesgo-meta {
+  grid-column: 1;
+}
+
+.fk-riesgo-resumen > span:last-child {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: center;
+}
+
+.fk-riesgo-titulo {
+  margin: 0;
+  font-weight: 600;
+  color: var(--fk-texto);
+}
+
+.fk-riesgo-meta {
+  margin: 2px 0 0;
+  font-size: 0.78rem;
+  color: var(--fk-texto-muted);
+}
+
+.fk-riesgo-descripcion {
+  margin: 8px 0 0;
+  font-size: 0.84rem;
+  color: var(--fk-texto);
+}
+
+.fk-riesgo-subtitulo {
+  margin: 10px 0 4px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--fk-texto-muted);
+}
+
+.fk-riesgo-acciones {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.fk-riesgo-acciones li {
+  display: flex;
+  flex-direction: column;
+  padding: 5px 0 5px 10px;
+  border-left: 2px solid var(--fk-gray);
+  margin-bottom: 4px;
+}
+
+.fk-riesgo-accion-titulo {
+  font-size: 0.84rem;
+  color: var(--fk-texto);
+}
+
+.fk-riesgo-accion-meta {
+  font-size: 0.74rem;
+  color: var(--fk-texto-muted);
+}
+
+.fk-riesgo-sin-acciones {
+  margin: 0;
+  font-size: 0.8rem;
+}
+
+.fk-badge-nivel {
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.fk-badge-nivel-alto {
+  background: var(--fk-critico-fondo);
+  color: var(--fk-critico);
+}
+
+.fk-badge-nivel-medio {
+  background: var(--fk-atencion-fondo);
+  color: var(--fk-atencion);
+}
+
+.fk-badge-nivel-bajo {
+  background: var(--fk-exito-fondo);
+  color: var(--fk-exito);
+}
+
+.fk-badge-riesgo-abierto {
+  background: var(--fk-critico-fondo);
+  color: var(--fk-critico);
+}
+
+.fk-badge-riesgo-en_mitigacion {
+  background: var(--fk-en-curso-fondo);
+  color: var(--fk-en-curso);
+}
+
+.fk-badge-riesgo-cerrado {
+  background: var(--fk-pendiente-fondo);
+  color: var(--fk-pendiente);
+}
+
+.fk-riesgo-buscador {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+
+.fk-riesgo-buscador input[type="text"],
+.fk-riesgo-buscador > input {
+  flex: 1;
+  min-width: 200px;
+}
+
+.fk-riesgo-check-area {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.82rem;
+  white-space: nowrap;
+}
+
+.fk-riesgo-selector-acciones {
+  max-height: 220px;
+  overflow-y: auto;
+  border: 1px solid var(--fk-gray);
+  border-radius: 6px;
+  padding: 4px;
+}
+
+.fk-riesgo-opcion-accion {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 5px 6px;
+  font-size: 0.84rem;
+  cursor: pointer;
+  border-radius: 4px;
+}
+
+.fk-riesgo-opcion-accion:hover {
+  background: rgba(56, 189, 248, 0.08);
+}
+
+.field .fk-riesgo-opcion-accion,
+.field .fk-riesgo-check-area {
+  display: flex;
+  margin: 0;
+  font-weight: 400;
+  color: var(--fk-texto);
+}
+
+.field .fk-riesgo-check-area {
+  font-size: 0.82rem;
+}
+
+.field .fk-riesgo-opcion-accion {
+  font-size: 0.84rem;
+}
+
+.field .fk-riesgo-opcion-accion input[type="checkbox"],
+.field .fk-riesgo-check-area input[type="checkbox"] {
+  width: auto;
+  flex: none;
+  margin: 3px 0 0;
+  padding: 0;
+}
+
+.fk-riesgo-opcion-accion strong {
+  font-weight: 600;
+}
