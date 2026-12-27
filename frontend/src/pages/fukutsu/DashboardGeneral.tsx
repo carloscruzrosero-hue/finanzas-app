@@ -28,6 +28,7 @@ export default function DashboardGeneral() {
   const [filtroMes, setFiltroMes] = useState(HOY.getMonth() + 1);
   const [filtroInicializado, setFiltroInicializado] = useState(false);
   const [vistaDependencias, setVistaDependencias] = useState<"destino" | "equipo">("destino");
+  const [tabAvance, setTabAvance] = useState<Area | "resumen">("resumen");
 
   // El mes calendario actual casi nunca tiene dato cargado todavía, así que en vez de
   // abrir el filtro ahí, lo inicializamos una sola vez en el último mes que sí tiene
@@ -307,8 +308,28 @@ export default function DashboardGeneral() {
             {nombreMes(filtroMes)} {filtroAnio}
           </span>
         </div>
+        <div className="fk-tabs">
+          <button type="button" className={`fk-tab ${tabAvance === "resumen" ? "active" : ""}`} onClick={() => setTabAvance("resumen")}>
+            Resumen
+          </button>
+          {AREAS.map((area) => {
+            const IconoArea = ICONO_AREA[area];
+            return (
+              <button
+                type="button"
+                key={area}
+                className={`fk-tab ${tabAvance === area ? "active" : ""}`}
+                onClick={() => setTabAvance(area)}
+              >
+                <IconoArea size={14} /> {AREAS_LABEL[area]}
+              </button>
+            );
+          })}
+        </div>
         <div className="fk-avance-areas">
-          {resumenes.map(({ area, r }) => {
+          {resumenes
+            .filter(({ area }) => tabAvance === "resumen" || area === tabAvance)
+            .map(({ area, r }) => {
             const IconoArea = ICONO_AREA[area];
             const responsables = responsablesPorArea[area] ?? [];
             return (
