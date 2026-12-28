@@ -5,12 +5,25 @@ import { Alerta } from "../../components/Alerta";
 import { IconoDependencia } from "../../components/IconosFukutsu";
 import { DependenciasPorAreaDestino } from "../../components/DependenciasPorAreaDestino";
 import { RiesgosDashboard } from "../../components/RiesgosDashboard";
+import { GraficoTendenciaIndicador } from "../../components/GraficoTendenciaIndicador";
 import { COLOR_SEMAFORO, GaugeOdometro } from "../../components/GaugeOdometro";
-import { ICONO_AREA } from "../../utils/iconosFukutsu";
+import { ICONO_AREA, iconoParaIndicador } from "../../utils/iconosFukutsu";
 import { AREAS, AREAS_LABEL, ESTADOS_ACCION_ABIERTOS, ESTADOS_PROYECTO_EN_RIESGO, ESTADOS_PROYECTO_LABEL, textoDependencia } from "../../types/fukutsu";
 import type { Action, Area, Indicator, IndicatorValue, Project, Riesgo } from "../../types/fukutsu";
 import { nombreMes } from "../../utils/formato";
-import { calcularPctAvance, calcularSemaforo, formatoIndicador, valorDelMes } from "../../utils/indicadores";
+import {
+  calcularPctAvance,
+  calcularPromedioYTD,
+  calcularSemaforo,
+  calcularVariacion,
+  formatoIndicador,
+  mesAnterior,
+  nombreMesCorto,
+  SEMAFORO_LABEL,
+  serieMensualCompleta,
+  ultimoValorConDatos,
+  valorDelMes,
+} from "../../utils/indicadores";
 import type { Semaforo } from "../../utils/indicadores";
 
 const HOY = new Date();
@@ -104,7 +117,7 @@ export default function DashboardGeneral() {
     const abiertas = accionesArea.filter((a) => ESTADOS_ACCION_ABIERTOS.includes(a.estado)).length;
     const vencidas = accionesArea.filter((a) => a.vencida).length;
 
-    return { indicadoresGauges, abiertas, vencidas, totalIndicadores: indicadoresArea.length };
+    return { indicadoresArea, indicadoresGauges, abiertas, vencidas, totalIndicadores: indicadoresArea.length };
   }
 
   const resumenes = AREAS.map((area) => ({ area, r: resumenArea(area) }));
@@ -371,6 +384,62 @@ export default function DashboardGeneral() {
                         </p>
                       </div>
                     ))}
+                  </div>
+                )}
+
+                {/* Tendencia histórica: solo en la pestaña de una sola área (no en
+                    Resumen, para no apilar el historico de las 6 areas de una vez) —
+                    mismo patrón (variación interanual + real/meta + tooltip) que ya usa
+                    AreaPage, reutilizado tal cual en vez de duplicar el grafico. */}
+                {tabAvance === area && r.indicadoresArea.length > 0 && (
+                  <div className="fk-kpi-list" style={{ marginTop: 16 }}>
+                    {r.indicadoresArea.map((ind) => {
+                      const ultimo = ultimoValorConDatos(valores, ind.id);
+                      const mesRef = ultimo ? { anio: ultimo.anio, mes: ultimo.mes } : null;
+                      const anterior = mesRef ? mesAnterior(mesRef.anio, mesRef.mes) : null;
+                      const valorAnterior = anterior ? valorDelMes(valores, ind.id, anterior.anio, anterior.mes) : undefined;
+                      const pct = calcularPctAvance(ultimo?.real ?? null, ultimo?.meta ?? ind.metaDefecto ?? null, ind.direccion);
+                      const semaforoInd = calcularSemaforo(pct, ind.umbralVerde, ind.umbralAmarillo);
+                      const variacion = calcularVariacion(ultimo?.real ?? null, valorAnterior?.real ?? null);
+                      const anioYTD = mesRef?.anio ?? HOY.getFullYear();
+                      const ytd = calcularPromedioYTD(valores, ind.id, anioYTD);
+                      const serieCompleta = serieMensualCompleta(valores, ind.id, ANIO_INICIO, 1, HOY.getFullYear(), HOY.getMonth() + 1);
+                      const IconoIndicador = iconoParaIndicador(ind.nombre, ind.unidad);
+                      return (
+                        <div className="fk-kpi-row" key={ind.id}>
+                          <div className="fk-kpi-row-info">
+                            <p className="fk-kpi-label">
+                              <IconoIndicador size={18} /> {ind.nombre}
+                            </p>
+                            <div className="fk-kpi-row-valor-linea">
+                              <span className="fk-kpi-valor">{formatoIndicador(ultimo?.real ?? null, ind.unidad)}</span>
+                              <span className={`fk-semaforo fk-semaforo-${semaforoInd}`}>{SEMAFORO_LABEL[semaforoInd]}</span>
+                            </div>
+                            <p className="fk-kpi-meta">Meta: {formatoIndicador(ultimo?.meta ?? ind.metaDefecto ?? null, ind.unidad)}</p>
+                            {variacion && (
+                              <p className="fk-kpi-meta">
+                                {variacion.diferencia >= 0 ? "↑" : "↓"} {formatoIndicador(Math.abs(variacion.diferencia), ind.unidad)} vs mes anterior
+                              </p>
+                            )}
+                            <p className="fk-kpi-meta">Prom. YTD {anioYTD}: {formatoIndicador(ytd, ind.unidad)}</p>
+                            {mesRef && (
+                              <p className="fk-kpi-fecha-dato">Datos a {nombreMesCorto(mesRef.mes)} {mesRef.anio}</p>
+                            )}
+                          </div>
+                          <div className="fk-kpi-row-grafico">
+                            <GraficoTendenciaIndicador
+                              valores={serieCompleta}
+                              unidad={ind.unidad}
+                              direccion={ind.direccion}
+                              metaDefecto={ind.metaDefecto}
+                              umbralVerde={ind.umbralVerde}
+                              umbralAmarillo={ind.umbralAmarillo}
+                              areas={ind.areas}
+                            />
+                          </div>
+                        </div>
+                      );
+                    })}
                   </div>
                 )}
               </div>

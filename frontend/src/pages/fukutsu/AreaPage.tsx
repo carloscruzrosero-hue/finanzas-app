@@ -18,6 +18,7 @@ import {
   calcularVariacion,
   calcularVariacionInteranual,
   formatoIndicador,
+  mesAnterior,
   nombreMesCorto,
   SEMAFORO_LABEL,
   serieMensualCompleta,
@@ -33,10 +34,6 @@ type Tab = (typeof TABS)[number];
 
 function tabInicial(valor: string | null): Tab {
   return (TABS as readonly string[]).includes(valor ?? "") ? (valor as Tab) : "tablero";
-}
-
-function mesAnterior(anio: number, mes: number): { anio: number; mes: number } {
-  return mes === 1 ? { anio: anio - 1, mes: 12 } : { anio, mes: mes - 1 };
 }
 
 export default function AreaPage() {

@@ -47,6 +47,12 @@ export function calcularVariacion(actual: number | null, anterior: number | null
   return { diferencia, pctCambio };
 }
 
+// Mes calendario anterior al dado, cruzando de año en enero — compartido entre AreaPage
+// y el Dashboard general para no duplicar la misma resta en los dos archivos.
+export function mesAnterior(anio: number, mes: number): { anio: number; mes: number } {
+  return mes === 1 ? { anio: anio - 1, mes: 12 } : { anio, mes: mes - 1 };
+}
+
 // Promedio de los meses del año en curso que ya tienen dato Real — funciona tanto para
 // indicadores de tasa/porcentaje como de conteo; no es una suma porque mezclar unidades
 // (%, USD, #, horas) bajo una sola regla de acumulado no tiene una única respuesta
