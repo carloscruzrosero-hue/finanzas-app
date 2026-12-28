@@ -42,6 +42,7 @@ export default function DashboardGeneral() {
   const [filtroInicializado, setFiltroInicializado] = useState(false);
   const [vistaDependencias, setVistaDependencias] = useState<"destino" | "equipo">("destino");
   const [tabAvance, setTabAvance] = useState<Area | "resumen">("resumen");
+  const [alertaAbierta, setAlertaAbierta] = useState<"criticos" | "riesgo" | "pendientes" | "vencidas" | "riesgosAltos" | null>(null);
 
   // El mes calendario actual casi nunca tiene dato cargado todavía, así que en vez de
   // abrir el filtro ahí, lo inicializamos una sola vez en el último mes que sí tiene
@@ -212,103 +213,129 @@ export default function DashboardGeneral() {
           Puntos de atención · {nombreMes(filtroMes)} {filtroAnio}
         </h3>
         <div className="fk-alertas-grid">
-          <div className="fk-alerta-grupo fk-alerta-grupo-rojo">
+          <button type="button" className="fk-alerta-grupo fk-alerta-grupo-rojo" onClick={() => setAlertaAbierta("criticos")}>
             <p className="fk-alerta-grupo-titulo">
               <span className="fk-alerta-icono" aria-hidden="true">!</span> No cumplen la meta ({alertasMes.rojo.length})
             </p>
-            {alertasMes.rojo.length === 0 ? (
-              <p className="text-muted fk-alerta-vacia">Ningún indicador en estado crítico.</p>
-            ) : (
-              alertasMes.rojo.map((k) => (
-                <div className="fk-alerta-item" key={k.id}>
-                  <span className="fk-alerta-nombre">{k.nombre}</span>
-                  <span className="fk-alerta-detalle">
-                    {k.areas.map((a) => AREAS_LABEL[a]).join(", ")} · Meta {formatoIndicador(k.meta, k.unidad)} · Real {formatoIndicador(k.real, k.unidad)}
-                    {k.pct !== null && ` · ${Math.round(k.pct)}%`}
-                  </span>
-                </div>
-              ))
-            )}
-          </div>
-          <div className="fk-alerta-grupo fk-alerta-grupo-amarillo">
+          </button>
+          <button type="button" className="fk-alerta-grupo fk-alerta-grupo-amarillo" onClick={() => setAlertaAbierta("riesgo")}>
             <p className="fk-alerta-grupo-titulo">
               <span className="fk-alerta-icono" aria-hidden="true">▲</span> En riesgo ({alertasMes.amarillo.length})
             </p>
-            {alertasMes.amarillo.length === 0 ? (
-              <p className="text-muted fk-alerta-vacia">Ningún indicador en riesgo.</p>
-            ) : (
-              alertasMes.amarillo.map((k) => (
-                <div className="fk-alerta-item" key={k.id}>
-                  <span className="fk-alerta-nombre">{k.nombre}</span>
-                  <span className="fk-alerta-detalle">
-                    {k.areas.map((a) => AREAS_LABEL[a]).join(", ")} · Meta {formatoIndicador(k.meta, k.unidad)} · Real {formatoIndicador(k.real, k.unidad)}
-                    {k.pct !== null && ` · ${Math.round(k.pct)}%`}
-                  </span>
-                </div>
-              ))
-            )}
-          </div>
-          <div className="fk-alerta-grupo fk-alerta-grupo-gris">
+          </button>
+          <button type="button" className="fk-alerta-grupo fk-alerta-grupo-gris" onClick={() => setAlertaAbierta("pendientes")}>
             <p className="fk-alerta-grupo-titulo">
               <span className="fk-alerta-icono" aria-hidden="true">…</span> Pendientes de reportar ({alertasMes.gris.length})
             </p>
-            {alertasMes.gris.length === 0 ? (
-              <p className="text-muted fk-alerta-vacia">Todos los indicadores tienen dato este mes.</p>
-            ) : (
-              alertasMes.gris.map((k) => (
-                <div className="fk-alerta-item" key={k.id}>
-                  <span className="fk-alerta-nombre">{k.nombre}</span>
-                  <span className="fk-alerta-detalle">
-                    {k.areas.map((a) => AREAS_LABEL[a]).join(", ")} · {k.meta === null ? "sin meta" : "sin real"} cargado
-                  </span>
-                </div>
-              ))
-            )}
-          </div>
-          <div className="fk-alerta-grupo fk-alerta-grupo-rojo">
+          </button>
+          <button type="button" className="fk-alerta-grupo fk-alerta-grupo-rojo" onClick={() => setAlertaAbierta("vencidas")}>
             <p className="fk-alerta-grupo-titulo">
               <span className="fk-alerta-icono" aria-hidden="true">!</span> Acciones vencidas ({accionesVencidasLista.length})
             </p>
-            {accionesVencidasLista.length === 0 ? (
-              <p className="text-muted fk-alerta-vacia">No hay acciones vencidas.</p>
-            ) : (
-              accionesVencidasLista.map((a) => (
-                <div className="fk-alerta-item" key={a.id}>
-                  <Link className="fk-alerta-nombre" to={`/fukutsu/areas/${a.area}?tab=acciones`}>
-                    {a.titulo}
-                  </Link>
-                  <span className="fk-alerta-detalle">
-                    {AREAS_LABEL[a.area]} · {a.responsable}
-                    {a.fechaCompromiso && ` · compromiso ${new Date(a.fechaCompromiso).toLocaleDateString("es-EC")}`}
-                  </span>
-                </div>
-              ))
-            )}
-          </div>
-          <div className="fk-alerta-grupo fk-alerta-grupo-rojo">
+          </button>
+          <button type="button" className="fk-alerta-grupo fk-alerta-grupo-rojo" onClick={() => setAlertaAbierta("riesgosAltos")}>
             <p className="fk-alerta-grupo-titulo">
               <span className="fk-alerta-icono" aria-hidden="true">!</span> Riesgos de nivel alto ({riesgosAltosVigentes.length})
             </p>
-            {riesgosAltosVigentes.length === 0 ? (
-              <p className="text-muted fk-alerta-vacia">No hay riesgos de nivel alto vigentes.</p>
-            ) : (
-              riesgosAltosVigentes.map((r) => (
-                <div className="fk-alerta-item" key={r.id}>
-                  <Link className="fk-alerta-nombre" to={`/fukutsu/areas/${r.area}?tab=riesgos`}>
-                    {r.titulo}
-                  </Link>
-                  <span className="fk-alerta-detalle">
-                    {AREAS_LABEL[r.area]} · {r.responsable} · {r.acciones.length === 0 ? "sin acciones de mitigación" : `${r.acciones.length} acción(es) de mitigación`}
-                  </span>
-                </div>
-              ))
-            )}
-          </div>
+          </button>
         </div>
         <p className="text-muted" style={{ margin: "10px 0 0", fontSize: "0.78rem" }}>
           {alertasMes.verde.length} indicador(es) en meta este mes. Las acciones vencidas son las de hoy, sin importar el mes elegido.
         </p>
       </div>
+
+      {alertaAbierta && (
+        <div className="modal-overlay" onMouseDown={(e) => e.target === e.currentTarget && setAlertaAbierta(null)}>
+          <div className="fk-modal" role="dialog" aria-modal="true">
+            <div className="fk-modal-header">
+              <h3>
+                {alertaAbierta === "criticos" && `No cumplen la meta (${alertasMes.rojo.length})`}
+                {alertaAbierta === "riesgo" && `En riesgo (${alertasMes.amarillo.length})`}
+                {alertaAbierta === "pendientes" && `Pendientes de reportar (${alertasMes.gris.length})`}
+                {alertaAbierta === "vencidas" && `Acciones vencidas (${accionesVencidasLista.length})`}
+                {alertaAbierta === "riesgosAltos" && `Riesgos de nivel alto (${riesgosAltosVigentes.length})`}
+              </h3>
+              <button type="button" className="fk-modal-cerrar" title="Cerrar" onClick={() => setAlertaAbierta(null)}>
+                ×
+              </button>
+            </div>
+            <div className="fk-modal-body">
+              {alertaAbierta === "criticos" &&
+                (alertasMes.rojo.length === 0 ? (
+                  <p className="text-muted fk-alerta-vacia">Ningún indicador en estado crítico.</p>
+                ) : (
+                  alertasMes.rojo.map((k) => (
+                    <div className="fk-alerta-item" key={k.id}>
+                      <span className="fk-alerta-nombre">{k.nombre}</span>
+                      <span className="fk-alerta-detalle">
+                        {k.areas.map((a) => AREAS_LABEL[a]).join(", ")} · Meta {formatoIndicador(k.meta, k.unidad)} · Real {formatoIndicador(k.real, k.unidad)}
+                        {k.pct !== null && ` · ${Math.round(k.pct)}%`}
+                      </span>
+                    </div>
+                  ))
+                ))}
+              {alertaAbierta === "riesgo" &&
+                (alertasMes.amarillo.length === 0 ? (
+                  <p className="text-muted fk-alerta-vacia">Ningún indicador en riesgo.</p>
+                ) : (
+                  alertasMes.amarillo.map((k) => (
+                    <div className="fk-alerta-item" key={k.id}>
+                      <span className="fk-alerta-nombre">{k.nombre}</span>
+                      <span className="fk-alerta-detalle">
+                        {k.areas.map((a) => AREAS_LABEL[a]).join(", ")} · Meta {formatoIndicador(k.meta, k.unidad)} · Real {formatoIndicador(k.real, k.unidad)}
+                        {k.pct !== null && ` · ${Math.round(k.pct)}%`}
+                      </span>
+                    </div>
+                  ))
+                ))}
+              {alertaAbierta === "pendientes" &&
+                (alertasMes.gris.length === 0 ? (
+                  <p className="text-muted fk-alerta-vacia">Todos los indicadores tienen dato este mes.</p>
+                ) : (
+                  alertasMes.gris.map((k) => (
+                    <div className="fk-alerta-item" key={k.id}>
+                      <span className="fk-alerta-nombre">{k.nombre}</span>
+                      <span className="fk-alerta-detalle">
+                        {k.areas.map((a) => AREAS_LABEL[a]).join(", ")} · {k.meta === null ? "sin meta" : "sin real"} cargado
+                      </span>
+                    </div>
+                  ))
+                ))}
+              {alertaAbierta === "vencidas" &&
+                (accionesVencidasLista.length === 0 ? (
+                  <p className="text-muted fk-alerta-vacia">No hay acciones vencidas.</p>
+                ) : (
+                  accionesVencidasLista.map((a) => (
+                    <div className="fk-alerta-item" key={a.id}>
+                      <Link className="fk-alerta-nombre" to={`/fukutsu/areas/${a.area}?tab=acciones`} onClick={() => setAlertaAbierta(null)}>
+                        {a.titulo}
+                      </Link>
+                      <span className="fk-alerta-detalle">
+                        {AREAS_LABEL[a.area]} · {a.responsable}
+                        {a.fechaCompromiso && ` · compromiso ${new Date(a.fechaCompromiso).toLocaleDateString("es-EC")}`}
+                      </span>
+                    </div>
+                  ))
+                ))}
+              {alertaAbierta === "riesgosAltos" &&
+                (riesgosAltosVigentes.length === 0 ? (
+                  <p className="text-muted fk-alerta-vacia">No hay riesgos de nivel alto vigentes.</p>
+                ) : (
+                  riesgosAltosVigentes.map((r) => (
+                    <div className="fk-alerta-item" key={r.id}>
+                      <Link className="fk-alerta-nombre" to={`/fukutsu/areas/${r.area}?tab=riesgos`} onClick={() => setAlertaAbierta(null)}>
+                        {r.titulo}
+                      </Link>
+                      <span className="fk-alerta-detalle">
+                        {AREAS_LABEL[r.area]} · {r.responsable} · {r.acciones.length === 0 ? "sin acciones de mitigación" : `${r.acciones.length} acción(es) de mitigación`}
+                      </span>
+                    </div>
+                  ))
+                ))}
+            </div>
+          </div>
+        </div>
+      )}
 
       <p className="fk-frase-motivadora">La eficiencia operativa se construye todos los días: en cada indicador al día, cada acción cerrada a tiempo y cada proyecto cumplido.</p>
 

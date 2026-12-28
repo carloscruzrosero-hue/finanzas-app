@@ -2516,13 +2516,20 @@ tr:last-child td {
 }
 
 .fk-alerta-grupo {
+  display: block;
+  width: 100%;
   background: var(--fk-navy-oscuro);
   border: 1px solid var(--fk-gray);
   border-top: 3px solid var(--fk-pendiente);
   border-radius: 8px;
   padding: 10px 12px;
-  max-height: 260px;
-  overflow-y: auto;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.12s ease;
+}
+
+.fk-alerta-grupo:hover {
+  border-color: var(--fk-cyan);
 }
 
 .fk-alerta-grupo-rojo {
