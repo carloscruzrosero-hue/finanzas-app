@@ -13,6 +13,14 @@ interface Props {
   umbralVerde: number;
   umbralAmarillo: number;
   areas: Area[];
+  // Opcionales para reutilizar el gráfico con otra serie (p. ej. el promedio acumulado
+  // del año): ocultar el panel interanual y renombrar "Real" en tooltip, leyenda y tabla.
+  mostrarVariacion?: boolean;
+  etiquetaReal?: string;
+  etiquetaMeta?: string;
+  // Eje Y ajustado al rango de los datos (no desde 0): para series que se mueven poco,
+  // como un promedio acumulado, donde desde 0 la tendencia se vería plana.
+  ajustarEscala?: boolean;
 }
 
 // Mismos colores que el semáforo del resto de la app (.fk-semaforo-*) — el estado de
@@ -30,7 +38,19 @@ const COLOR_SEMAFORO: Record<Semaforo, string> = {
 // como línea de referencia punteada. Ya no se "montan" números sobre el gráfico (ver
 // CLAUDE.md del proyecto / pedido del usuario): el dato exacto solo aparece en el tooltip
 // al pasar el mouse (y en la tabla de abajo, siempre visible).
-export function GraficoTendenciaIndicador({ valores, unidad, direccion, metaDefecto, umbralVerde, umbralAmarillo, areas }: Props) {
+export function GraficoTendenciaIndicador({
+  valores,
+  unidad,
+  direccion,
+  metaDefecto,
+  umbralVerde,
+  umbralAmarillo,
+  areas,
+  mostrarVariacion = true,
+  etiquetaReal = "Real",
+  etiquetaMeta = "Meta",
+  ajustarEscala = false,
+}: Props) {
   const idGradiente = useId();
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
 
@@ -50,8 +70,11 @@ export function GraficoTendenciaIndicador({ valores, unidad, direccion, metaDefe
   const alturaUtil = ALTO_BARRAS - MARGEN_INF - MARGEN_SUP;
 
   const todosLosValores = valores.flatMap((v) => [v.real, v.meta]).filter((v): v is number => v !== null);
-  const maxValor = Math.max(1, ...todosLosValores);
-  const minValor = Math.min(0, ...todosLosValores);
+  const maxDatos = Math.max(...todosLosValores);
+  const minDatos = Math.min(...todosLosValores);
+  const holgura = Math.max((maxDatos - minDatos) * 0.15, Math.abs(maxDatos) * 0.02, 0.5);
+  const maxValor = ajustarEscala ? maxDatos + holgura : Math.max(1, ...todosLosValores);
+  const minValor = ajustarEscala ? minDatos - holgura : Math.min(0, ...todosLosValores);
   const rango = maxValor - minValor || 1;
   const escalaY = (valor: number) => baseY - ((valor - minValor) / rango) * alturaUtil;
 
@@ -106,27 +129,38 @@ export function GraficoTendenciaIndicador({ valores, unidad, direccion, metaDefe
   return (
     <div className="fk-grafico-ejecutivo" onMouseLeave={() => setHoverIdx(null)}>
 
-      {variaciones.length > 0 && (
+      {mostrarVariacion && variaciones.length > 0 && (
         <div className="fk-grafico-var">
           <p className="fk-grafico-var-titulo">Variación interanual (mismo mes, año anterior)</p>
           <div className="fk-grafico-var-cuerpo">
             <svg viewBox={`0 0 ${ANCHO} ${ALTO_VAR}`} preserveAspectRatio="none" className="fk-grafico-var-svg" role="img" aria-label="Variación interanual por mes">
-              <line x1={0} y1={baseYVar} x2={ANCHO} y2={baseYVar} stroke="var(--fk-gray)" strokeWidth={0.4} />
-              {hoverIdx !== null && <line x1={xCentro(hoverIdx)} y1={0} x2={xCentro(hoverIdx)} y2={ALTO_VAR} stroke="var(--fk-cyan)" strokeWidth={0.4} strokeDasharray="1.5,1.5" />}
-              {variaciones.map(({ i, pctCambio, mejora }) => {
-                const x = xCentro(i);
-                const y = escalaYVar(pctCambio);
-                const color = mejora ? "var(--fk-exito)" : "var(--fk-critico)";
-                const activo = hoverIdx === i;
-                return (
-                  <g key={i} onMouseEnter={() => setHoverIdx(i)} style={{ cursor: "pointer" }}>
-                    <line x1={x} y1={baseYVar} x2={x} y2={y} stroke={color} strokeWidth={activo ? 1.1 : 0.8} />
-                    <circle cx={x} cy={y} r={activo ? 2.2 : 1.6} fill={color} stroke="#fff" strokeWidth={0.4} />
-                    <circle cx={x} cy={y} r={3.2} fill="transparent" />
-                  </g>
-                );
-              })}
+              <line x1={0} y1={baseYVar} x2={ANCHO} y2={baseYVar} stroke="var(--fk-gray)" strokeWidth={1} vectorEffect="non-scaling-stroke" />
+              {hoverIdx !== null && (
+                <line x1={xCentro(hoverIdx)} y1={0} x2={xCentro(hoverIdx)} y2={ALTO_VAR} stroke="var(--fk-cyan)" strokeWidth={1} strokeDasharray="3,3" vectorEffect="non-scaling-stroke" />
+              )}
+              {variaciones.map(({ i, pctCambio, mejora }) => (
+                <line
+                  key={i}
+                  x1={xCentro(i)}
+                  y1={baseYVar}
+                  x2={xCentro(i)}
+                  y2={escalaYVar(pctCambio)}
+                  stroke={mejora ? "var(--fk-exito)" : "var(--fk-critico)"}
+                  strokeWidth={hoverIdx === i ? 2.5 : 2}
+                  vectorEffect="non-scaling-stroke"
+                />
+              ))}
             </svg>
+            {/* Los puntos van en HTML, no en el SVG: el SVG se estira a lo ancho
+                (preserveAspectRatio="none") y un <circle> ahí se deforma en óvalo. */}
+            {variaciones.map(({ i, pctCambio, mejora }) => (
+              <span
+                key={i}
+                className={`fk-grafico-punto fk-grafico-punto-chico ${hoverIdx === i ? "activo" : ""}`}
+                style={{ left: `${xCentro(i)}%`, top: `${(escalaYVar(pctCambio) / ALTO_VAR) * 100}%`, background: mejora ? "var(--fk-exito)" : "var(--fk-critico)" }}
+                onMouseEnter={() => setHoverIdx(i)}
+              />
+            ))}
           </div>
         </div>
       )}
@@ -138,10 +172,12 @@ export function GraficoTendenciaIndicador({ valores, unidad, direccion, metaDefe
               {nombreMesCorto(hoverValor.mes)} {hoverValor.anio}
             </p>
             <p>
-              Real: <strong>{formatoIndicador(hoverValor.real, unidad)}</strong>
+              {etiquetaReal}: <strong>{formatoIndicador(hoverValor.real, unidad)}</strong>
             </p>
-            <p>Meta: {formatoIndicador(hoverValor.meta ?? metaDefecto, unidad)}</p>
-            {hoverVariacion && (
+            <p>
+              {etiquetaMeta}: {formatoIndicador(hoverValor.meta ?? metaDefecto, unidad)}
+            </p>
+            {mostrarVariacion && hoverVariacion && (
               <p className={hoverVariacion.mejora ? "fk-var-sube" : "fk-var-baja"}>
                 {hoverVariacion.pctCambio >= 0 ? "+" : ""}
                 {hoverVariacion.pctCambio.toFixed(1)}% vs año anterior
@@ -159,6 +195,7 @@ export function GraficoTendenciaIndicador({ valores, unidad, direccion, metaDefe
             </div>
           </div>
         )}
+        <div className="fk-grafico-plano">
         <svg
           viewBox={`0 0 ${ANCHO} ${ALTO_BARRAS}`}
           preserveAspectRatio="none"
@@ -172,27 +209,26 @@ export function GraficoTendenciaIndicador({ valores, unidad, direccion, metaDefe
               <stop offset="100%" stopColor="var(--fk-cyan)" stopOpacity="0" />
             </linearGradient>
           </defs>
-          <line x1={0} y1={baseY} x2={ANCHO} y2={baseY} stroke="var(--fk-gray)" strokeWidth={0.3} />
-          {hoverIdx !== null && <line x1={xCentro(hoverIdx)} y1={0} x2={xCentro(hoverIdx)} y2={ALTO_BARRAS} stroke="var(--fk-cyan)" strokeWidth={0.4} strokeDasharray="1.5,1.5" />}
-          {areaRelleno && <polygon points={areaRelleno} fill={`url(#${idGradiente})`} stroke="none" />}
-          <polyline points={puntosMeta} fill="none" stroke="var(--fk-atencion)" strokeWidth={0.9} strokeDasharray="2.4,1.6" />
-          <polyline points={puntosReal} fill="none" stroke="var(--fk-cyan)" strokeWidth={1.1} />
-          {valores.map((v, i) =>
-            v.real !== null ? (
-              <g key={`punto-${i}`} onMouseEnter={() => setHoverIdx(i)} style={{ cursor: "pointer" }}>
-                <circle
-                  cx={xCentro(i)}
-                  cy={escalaY(v.real)}
-                  r={hoverIdx === i ? 2.6 : 1.9}
-                  fill={COLOR_SEMAFORO[semaforoDe(v)]}
-                  stroke="#fff"
-                  strokeWidth={0.5}
-                />
-                <circle cx={xCentro(i)} cy={escalaY(v.real)} r={3.6} fill="transparent" />
-              </g>
-            ) : null
+          <line x1={0} y1={baseY} x2={ANCHO} y2={baseY} stroke="var(--fk-gray)" strokeWidth={1} vectorEffect="non-scaling-stroke" />
+          {hoverIdx !== null && (
+            <line x1={xCentro(hoverIdx)} y1={0} x2={xCentro(hoverIdx)} y2={ALTO_BARRAS} stroke="var(--fk-cyan)" strokeWidth={1} strokeDasharray="3,3" vectorEffect="non-scaling-stroke" />
           )}
+          {areaRelleno && <polygon points={areaRelleno} fill={`url(#${idGradiente})`} stroke="none" />}
+          <polyline points={puntosMeta} fill="none" stroke="var(--fk-atencion)" strokeWidth={1.5} strokeDasharray="6,4" vectorEffect="non-scaling-stroke" />
+          <polyline points={puntosReal} fill="none" stroke="var(--fk-cyan)" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
         </svg>
+        {/* Puntos en HTML (círculos perfectos a cualquier ancho), sobre el SVG estirado. */}
+        {valores.map((v, i) =>
+          v.real !== null ? (
+            <span
+              key={`punto-${i}`}
+              className={`fk-grafico-punto ${hoverIdx === i ? "activo" : ""}`}
+              style={{ left: `${xCentro(i)}%`, top: `${(escalaY(v.real) / ALTO_BARRAS) * 100}%`, background: COLOR_SEMAFORO[semaforoDe(v)] }}
+              onMouseEnter={() => setHoverIdx(i)}
+            />
+          ) : null
+        )}
+        </div>
         <div className="fk-grafico-ejes">
           {valores.map((v, i) =>
             mesesEtiquetados.has(i) ? (
@@ -214,7 +250,7 @@ export function GraficoTendenciaIndicador({ valores, unidad, direccion, metaDefe
             <i style={{ background: COLOR_SEMAFORO.rojo }} /> Crítico
           </span>
           <span>
-            <i style={{ background: "var(--fk-atencion)", borderRadius: 0, height: 2, marginTop: 4 }} /> Meta
+            <i style={{ background: "var(--fk-atencion)", borderRadius: 0, height: 2, marginTop: 4 }} /> {etiquetaMeta}
           </span>
         </div>
       </div>
@@ -236,13 +272,13 @@ export function GraficoTendenciaIndicador({ valores, unidad, direccion, metaDefe
           </thead>
           <tbody>
             <tr>
-              <td>Real</td>
+              <td>{etiquetaReal}</td>
               {conDatos.map((v) => (
                 <td key={`real-${v.anio}-${v.mes}`}>{formatoIndicador(v.real, unidad)}</td>
               ))}
             </tr>
             <tr>
-              <td>Meta</td>
+              <td>{etiquetaMeta}</td>
               {conDatos.map((v) => (
                 <td key={`meta-${v.anio}-${v.mes}`}>{formatoIndicador(v.meta, unidad)}</td>
               ))}

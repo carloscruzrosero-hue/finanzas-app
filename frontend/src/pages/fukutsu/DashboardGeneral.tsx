@@ -13,7 +13,9 @@ import type { Action, Area, Indicator, IndicatorValue, Project, Riesgo } from ".
 import { nombreMes } from "../../utils/formato";
 import {
   calcularPctAvance,
-  calcularPromedioYTD,
+  calcularMetaYTDAlCorte,
+  calcularPromedioYTDAlCorte,
+  seriePromedioAcumulado,
   calcularSemaforo,
   calcularVariacion,
   formatoIndicador,
@@ -21,7 +23,6 @@ import {
   nombreMesCorto,
   SEMAFORO_LABEL,
   serieMensualCompleta,
-  ultimoValorConDatos,
   valorDelMes,
 } from "../../utils/indicadores";
 import type { Semaforo } from "../../utils/indicadores";
@@ -421,47 +422,90 @@ export default function DashboardGeneral() {
                 {tabAvance === area && r.indicadoresArea.length > 0 && (
                   <div className="fk-kpi-list" style={{ marginTop: 16 }}>
                     {r.indicadoresArea.map((ind) => {
-                      const ultimo = ultimoValorConDatos(valores, ind.id);
-                      const mesRef = ultimo ? { anio: ultimo.anio, mes: ultimo.mes } : null;
-                      const anterior = mesRef ? mesAnterior(mesRef.anio, mesRef.mes) : null;
-                      const valorAnterior = anterior ? valorDelMes(valores, ind.id, anterior.anio, anterior.mes) : undefined;
-                      const pct = calcularPctAvance(ultimo?.real ?? null, ultimo?.meta ?? ind.metaDefecto ?? null, ind.direccion);
-                      const semaforoInd = calcularSemaforo(pct, ind.umbralVerde, ind.umbralAmarillo);
-                      const variacion = calcularVariacion(ultimo?.real ?? null, valorAnterior?.real ?? null);
-                      const anioYTD = mesRef?.anio ?? HOY.getFullYear();
-                      const ytd = calcularPromedioYTD(valores, ind.id, anioYTD);
-                      const serieCompleta = serieMensualCompleta(valores, ind.id, ANIO_INICIO, 1, HOY.getFullYear(), HOY.getMonth() + 1);
+                      // Todo con corte al mes elegido en "Mes de análisis": el valor del mes,
+                      // la variación, el promedio del año y el histórico llegan hasta ahí.
+                      const valorCorte = valorDelMes(valores, ind.id, filtroAnio, filtroMes);
+                      const realMes = valorCorte?.real ?? null;
+                      const metaMes = valorCorte?.meta ?? ind.metaDefecto ?? null;
+                      const anterior = mesAnterior(filtroAnio, filtroMes);
+                      const valorAnterior = valorDelMes(valores, ind.id, anterior.anio, anterior.mes);
+                      const semaforoMes = calcularSemaforo(calcularPctAvance(realMes, metaMes, ind.direccion), ind.umbralVerde, ind.umbralAmarillo);
+                      const variacion = calcularVariacion(realMes, valorAnterior?.real ?? null);
+                      const ytd = calcularPromedioYTDAlCorte(valores, ind.id, filtroAnio, filtroMes);
+                      const metaYtd = calcularMetaYTDAlCorte(valores, ind.id, filtroAnio, filtroMes, ind.metaDefecto ?? null);
+                      const semaforoYtd = calcularSemaforo(calcularPctAvance(ytd, metaYtd, ind.direccion), ind.umbralVerde, ind.umbralAmarillo);
+                      const serieCorte = serieMensualCompleta(valores, ind.id, ANIO_INICIO, 1, filtroAnio, filtroMes);
+                      const seriePromedio = seriePromedioAcumulado(serieCorte, ind.metaDefecto ?? null);
+                      const mesTexto = `${nombreMesCorto(filtroMes)} ${filtroAnio}`;
+                      const rangoYtd = filtroMes === 1 ? mesTexto : `Ene–${mesTexto}`;
                       const IconoIndicador = iconoParaIndicador(ind.nombre, ind.unidad);
+                      const mejoraVariacion =
+                        variacion && (ind.direccion === "MAS_ALTO_MEJOR" ? variacion.diferencia >= 0 : variacion.diferencia <= 0);
                       return (
-                        <div className="fk-kpi-row" key={ind.id}>
+                        <div className="fk-kpi-row fk-kpi-row-amplio" key={ind.id}>
                           <div className="fk-kpi-row-info">
                             <p className="fk-kpi-label">
                               <IconoIndicador size={18} /> {ind.nombre}
                             </p>
-                            <div className="fk-kpi-row-valor-linea">
-                              <span className="fk-kpi-valor">{formatoIndicador(ultimo?.real ?? null, ind.unidad)}</span>
-                              <span className={`fk-semaforo fk-semaforo-${semaforoInd}`}>{SEMAFORO_LABEL[semaforoInd]}</span>
-                            </div>
-                            <p className="fk-kpi-meta">Meta: {formatoIndicador(ultimo?.meta ?? ind.metaDefecto ?? null, ind.unidad)}</p>
-                            {variacion && (
-                              <p className="fk-kpi-meta">
-                                {variacion.diferencia >= 0 ? "↑" : "↓"} {formatoIndicador(Math.abs(variacion.diferencia), ind.unidad)} vs mes anterior
+
+                            <div className="fk-kpi-bloque">
+                              <p className="fk-kpi-bloque-titulo">Resultado {mesTexto}</p>
+                              <div className="fk-kpi-row-valor-linea">
+                                <span className="fk-kpi-valor-grande" style={{ color: realMes === null ? undefined : COLOR_SEMAFORO[semaforoMes] }}>
+                                  {formatoIndicador(realMes, ind.unidad)}
+                                </span>
+                                <span className={`fk-semaforo fk-semaforo-${semaforoMes}`}>{SEMAFORO_LABEL[semaforoMes]}</span>
+                              </div>
+                              <p className="fk-kpi-meta-grande">
+                                Meta {mesTexto}: <strong>{formatoIndicador(metaMes, ind.unidad)}</strong>
                               </p>
-                            )}
-                            <p className="fk-kpi-meta">Prom. YTD {anioYTD}: {formatoIndicador(ytd, ind.unidad)}</p>
-                            {mesRef && (
-                              <p className="fk-kpi-fecha-dato">Datos a {nombreMesCorto(mesRef.mes)} {mesRef.anio}</p>
-                            )}
+                              {variacion && (
+                                <p className={`fk-kpi-meta ${mejoraVariacion ? "fk-var-sube" : "fk-var-baja"}`}>
+                                  {variacion.diferencia >= 0 ? "↑" : "↓"} {formatoIndicador(Math.abs(variacion.diferencia), ind.unidad)} vs{" "}
+                                  {nombreMesCorto(anterior.mes)} {anterior.anio}
+                                </p>
+                              )}
+                            </div>
+
+                            <div className="fk-kpi-bloque">
+                              <p className="fk-kpi-bloque-titulo">Promedio YTD {rangoYtd}</p>
+                              <div className="fk-kpi-row-valor-linea">
+                                <span className="fk-kpi-valor-grande" style={{ color: ytd === null ? undefined : COLOR_SEMAFORO[semaforoYtd] }}>
+                                  {formatoIndicador(ytd, ind.unidad)}
+                                </span>
+                                <span className={`fk-semaforo fk-semaforo-${semaforoYtd}`}>{SEMAFORO_LABEL[semaforoYtd]}</span>
+                              </div>
+                              <p className="fk-kpi-meta-grande">
+                                Meta YTD {rangoYtd}: <strong>{formatoIndicador(metaYtd, ind.unidad)}</strong>
+                              </p>
+                            </div>
                           </div>
                           <div className="fk-kpi-row-grafico">
+                            <p className="fk-grafico-titulo">Histórico mensual · al corte {mesTexto}</p>
                             <GraficoTendenciaIndicador
-                              valores={serieCompleta}
+                              valores={serieCorte}
                               unidad={ind.unidad}
                               direccion={ind.direccion}
                               metaDefecto={ind.metaDefecto}
                               umbralVerde={ind.umbralVerde}
                               umbralAmarillo={ind.umbralAmarillo}
                               areas={ind.areas}
+                            />
+                            <p className="fk-grafico-titulo" style={{ marginTop: 18 }}>
+                              Evolución del promedio YTD (acumulado de enero a cada mes; se reinicia cada año · eje ajustado al rango)
+                            </p>
+                            <GraficoTendenciaIndicador
+                              valores={seriePromedio}
+                              unidad={ind.unidad}
+                              direccion={ind.direccion}
+                              metaDefecto={ind.metaDefecto}
+                              umbralVerde={ind.umbralVerde}
+                              umbralAmarillo={ind.umbralAmarillo}
+                              areas={ind.areas}
+                              mostrarVariacion={false}
+                              etiquetaReal="Prom. YTD"
+                              etiquetaMeta="Meta YTD"
+                              ajustarEscala
                             />
                           </div>
                         </div>

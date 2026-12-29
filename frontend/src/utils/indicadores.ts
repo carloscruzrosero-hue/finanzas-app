@@ -122,3 +122,59 @@ export function formatoIndicador(valor: number | null, unidad: string): string {
   const texto = Number.isInteger(valor) ? String(valor) : valor.toFixed(1);
   return unidad === "%" ? `${texto}%` : `${texto} ${unidad}`;
 }
+
+// Promedio del año hasta el mes de corte (enero..mesCorte), solo meses con Real. Es el
+// "Prom. YTD" con corte al mes elegido en el filtro, no al último dato cargado.
+export function calcularPromedioYTDAlCorte(valores: IndicatorValue[], indicatorId: number, anio: number, mesCorte: number): number | null {
+  const delAnio = valores.filter((v) => v.indicatorId === indicatorId && v.anio === anio && v.mes <= mesCorte && v.real !== null);
+  if (delAnio.length === 0) return null;
+  return delAnio.reduce((acc, v) => acc + (v.real as number), 0) / delAnio.length;
+}
+
+// Meta equivalente del YTD: promedio de las metas de los mismos meses que entran al
+// promedio Real (si un mes no tiene meta cargada, usa la meta por defecto del indicador).
+export function calcularMetaYTDAlCorte(
+  valores: IndicatorValue[],
+  indicatorId: number,
+  anio: number,
+  mesCorte: number,
+  metaDefecto: number | null
+): number | null {
+  const metas = valores
+    .filter((v) => v.indicatorId === indicatorId && v.anio === anio && v.mes <= mesCorte && v.real !== null)
+    .map((v) => v.meta ?? metaDefecto)
+    .filter((m): m is number => m !== null);
+  if (metas.length === 0) return metaDefecto;
+  return metas.reduce((a, b) => a + b, 0) / metas.length;
+}
+
+// Serie del promedio acumulado del año (se reinicia cada enero): en cada mes, el
+// promedio del Real de enero a ese mes, y lo mismo para la meta. Sirve para ver si el
+// YTD viene subiendo o bajando con cada nuevo resultado.
+export function seriePromedioAcumulado(serie: IndicatorValue[], metaDefecto: number | null): IndicatorValue[] {
+  let anioActual = -1;
+  let sumaReal = 0;
+  let nReal = 0;
+  let sumaMeta = 0;
+  let nMeta = 0;
+  return serie.map((v) => {
+    if (v.anio !== anioActual) {
+      anioActual = v.anio;
+      sumaReal = nReal = sumaMeta = nMeta = 0;
+    }
+    if (v.real !== null) {
+      sumaReal += v.real;
+      nReal++;
+      const meta = v.meta ?? metaDefecto;
+      if (meta !== null) {
+        sumaMeta += meta;
+        nMeta++;
+      }
+    }
+    return {
+      ...v,
+      real: v.real !== null && nReal > 0 ? sumaReal / nReal : null,
+      meta: v.real !== null && nMeta > 0 ? sumaMeta / nMeta : null,
+    };
+  });
+}
