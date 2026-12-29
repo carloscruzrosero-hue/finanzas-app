@@ -392,7 +392,8 @@ export default function DashboardGeneral() {
                   <p className="text-muted" style={{ margin: 0 }}>
                     Sin indicadores en el catálogo.
                   </p>
-                ) : (
+                ) : tabAvance === area ? null : (
+                  // Velocímetros solo en "Resumen"; en la pestaña del área va el detalle por indicador.
                   <div className="fk-gauges-fila">
                     {r.indicadoresGauges.map((k) => (
                       <div className="fk-gauge-item" key={k.nombre}>
@@ -442,71 +443,78 @@ export default function DashboardGeneral() {
                       const mejoraVariacion =
                         variacion && (ind.direccion === "MAS_ALTO_MEJOR" ? variacion.diferencia >= 0 : variacion.diferencia <= 0);
                       return (
-                        <div className="fk-kpi-row fk-kpi-row-amplio" key={ind.id}>
-                          <div className="fk-kpi-row-info">
-                            <p className="fk-kpi-label">
+                        <div className="fk-kpi-indicador" key={ind.id}>
+                          <p className="fk-kpi-label">
                               <IconoIndicador size={18} /> {ind.nombre}
                             </p>
-
-                            <div className="fk-kpi-bloque">
-                              <p className="fk-kpi-bloque-titulo">Resultado {mesTexto}</p>
-                              <div className="fk-kpi-row-valor-linea">
-                                <span className="fk-kpi-valor-grande" style={{ color: realMes === null ? undefined : COLOR_SEMAFORO[semaforoMes] }}>
-                                  {formatoIndicador(realMes, ind.unidad)}
-                                </span>
-                                <span className={`fk-semaforo fk-semaforo-${semaforoMes}`}>{SEMAFORO_LABEL[semaforoMes]}</span>
-                              </div>
-                              <p className="fk-kpi-meta-grande">
-                                Meta {mesTexto}: <strong>{formatoIndicador(metaMes, ind.unidad)}</strong>
-                              </p>
-                              {variacion && (
-                                <p className={`fk-kpi-meta ${mejoraVariacion ? "fk-var-sube" : "fk-var-baja"}`}>
-                                  {variacion.diferencia >= 0 ? "↑" : "↓"} {formatoIndicador(Math.abs(variacion.diferencia), ind.unidad)} vs{" "}
-                                  {nombreMesCorto(anterior.mes)} {anterior.anio}
+                          <div className="fk-kpi-row fk-kpi-row-amplio">
+                            <div className="fk-kpi-row-info">
+                              <div className="fk-kpi-bloque">
+                                <p className="fk-kpi-bloque-titulo">Resultado {mesTexto}</p>
+                                <div className="fk-kpi-row-valor-linea">
+                                  <span className="fk-kpi-valor-grande" style={{ color: realMes === null ? undefined : COLOR_SEMAFORO[semaforoMes] }}>
+                                    {formatoIndicador(realMes, ind.unidad)}
+                                  </span>
+                                  <span className={`fk-semaforo fk-semaforo-${semaforoMes}`}>{SEMAFORO_LABEL[semaforoMes]}</span>
+                                </div>
+                                <p className="fk-kpi-meta-grande">
+                                  Meta {mesTexto}: <strong>{formatoIndicador(metaMes, ind.unidad)}</strong>
                                 </p>
-                              )}
-                            </div>
-
-                            <div className="fk-kpi-bloque">
-                              <p className="fk-kpi-bloque-titulo">Promedio YTD {rangoYtd}</p>
-                              <div className="fk-kpi-row-valor-linea">
-                                <span className="fk-kpi-valor-grande" style={{ color: ytd === null ? undefined : COLOR_SEMAFORO[semaforoYtd] }}>
-                                  {formatoIndicador(ytd, ind.unidad)}
-                                </span>
-                                <span className={`fk-semaforo fk-semaforo-${semaforoYtd}`}>{SEMAFORO_LABEL[semaforoYtd]}</span>
+                                {variacion && (
+                                  <p className={`fk-kpi-meta ${mejoraVariacion ? "fk-var-sube" : "fk-var-baja"}`}>
+                                    {variacion.diferencia >= 0 ? "↑" : "↓"} {formatoIndicador(Math.abs(variacion.diferencia), ind.unidad)} vs{" "}
+                                    {nombreMesCorto(anterior.mes)} {anterior.anio}
+                                  </p>
+                                )}
                               </div>
-                              <p className="fk-kpi-meta-grande">
-                                Meta YTD {rangoYtd}: <strong>{formatoIndicador(metaYtd, ind.unidad)}</strong>
-                              </p>
+
+                            </div>
+                            <div className="fk-kpi-row-grafico">
+                              <p className="fk-grafico-titulo">Histórico mensual · al corte {mesTexto}</p>
+                              <GraficoTendenciaIndicador
+                                valores={serieCorte}
+                                unidad={ind.unidad}
+                                direccion={ind.direccion}
+                                metaDefecto={ind.metaDefecto}
+                                umbralVerde={ind.umbralVerde}
+                                umbralAmarillo={ind.umbralAmarillo}
+                                areas={ind.areas}
+                              />
                             </div>
                           </div>
-                          <div className="fk-kpi-row-grafico">
-                            <p className="fk-grafico-titulo">Histórico mensual · al corte {mesTexto}</p>
-                            <GraficoTendenciaIndicador
-                              valores={serieCorte}
-                              unidad={ind.unidad}
-                              direccion={ind.direccion}
-                              metaDefecto={ind.metaDefecto}
-                              umbralVerde={ind.umbralVerde}
-                              umbralAmarillo={ind.umbralAmarillo}
-                              areas={ind.areas}
-                            />
-                            <p className="fk-grafico-titulo" style={{ marginTop: 18 }}>
-                              Evolución del promedio YTD (acumulado de enero a cada mes; se reinicia cada año · eje ajustado al rango)
-                            </p>
-                            <GraficoTendenciaIndicador
-                              valores={seriePromedio}
-                              unidad={ind.unidad}
-                              direccion={ind.direccion}
-                              metaDefecto={ind.metaDefecto}
-                              umbralVerde={ind.umbralVerde}
-                              umbralAmarillo={ind.umbralAmarillo}
-                              areas={ind.areas}
-                              mostrarVariacion={false}
-                              etiquetaReal="Prom. YTD"
-                              etiquetaMeta="Meta YTD"
-                              ajustarEscala
-                            />
+                          <div className="fk-kpi-row fk-kpi-row-amplio">
+                            <div className="fk-kpi-row-info">
+                              <div className="fk-kpi-bloque">
+                                <p className="fk-kpi-bloque-titulo">Promedio YTD {rangoYtd}</p>
+                                <div className="fk-kpi-row-valor-linea">
+                                  <span className="fk-kpi-valor-grande" style={{ color: ytd === null ? undefined : COLOR_SEMAFORO[semaforoYtd] }}>
+                                    {formatoIndicador(ytd, ind.unidad)}
+                                  </span>
+                                  <span className={`fk-semaforo fk-semaforo-${semaforoYtd}`}>{SEMAFORO_LABEL[semaforoYtd]}</span>
+                                </div>
+                                <p className="fk-kpi-meta-grande">
+                                  Meta YTD {rangoYtd}: <strong>{formatoIndicador(metaYtd, ind.unidad)}</strong>
+                                </p>
+                              </div>
+                            </div>
+                            <div className="fk-kpi-row-grafico">
+                              <p className="fk-grafico-titulo">
+                                Evolución del promedio YTD (acumulado de enero a cada mes; se reinicia cada año · eje ajustado al rango)
+                              </p>
+                              <GraficoTendenciaIndicador
+                                valores={seriePromedio}
+                                unidad={ind.unidad}
+                                direccion={ind.direccion}
+                                metaDefecto={ind.metaDefecto}
+                                umbralVerde={ind.umbralVerde}
+                                umbralAmarillo={ind.umbralAmarillo}
+                                areas={ind.areas}
+                                mostrarVariacion={false}
+                                etiquetaReal="Prom. YTD"
+                                etiquetaMeta="Meta YTD"
+                                ajustarEscala
+                              />
+                            </div>
                           </div>
                         </div>
                       );

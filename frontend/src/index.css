@@ -3049,3 +3049,34 @@ tr:last-child td {
   letter-spacing: 0.04em;
   color: var(--fk-texto-muted);
 }
+
+/* Indicador en la pestaña de un área: título + dos filas (mes | histórico, YTD | promedio). */
+.fk-kpi-indicador {
+  background: var(--fk-blue);
+  border: 1px solid var(--fk-gray);
+  border-radius: 10px;
+  padding: 18px 22px 8px;
+}
+
+.fk-kpi-indicador .fk-kpi-row {
+  background: none;
+  border: none;
+  border-radius: 0;
+  padding: 0 0 14px;
+  align-items: center;
+}
+
+.fk-kpi-indicador .fk-kpi-row + .fk-kpi-row {
+  border-top: 1px dashed var(--fk-gray);
+  padding-top: 14px;
+}
+
+.fk-kpi-indicador .fk-kpi-bloque {
+  margin-bottom: 0;
+}
+
+.fk-kpi-indicador > .fk-kpi-label {
+  font-size: 0.9rem;
+  color: var(--fk-texto);
+  margin-bottom: 14px;
+}
