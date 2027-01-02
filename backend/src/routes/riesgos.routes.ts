@@ -3,9 +3,9 @@ import { z } from "zod";
 import { prisma } from "../db";
 import { registrarAuditoria } from "../utils/auditoria";
 import { puedeEditarArea } from "../middleware/auth";
-import { AREAS, ESTADOS_ACCION_ABIERTOS, ESTADOS_RIESGO, IMPACTOS_RIESGO, PROBABILIDADES_RIESGO, TIPOS_RIESGO, type Area } from "../utils/constants";
+import { AREAS, ESTADOS_ACCION_ABIERTOS, ESTADOS_RIESGO, IMPACTOS_RIESGO, PROBABILIDADES_RIESGO, type Area } from "../utils/constants";
 
-// Riesgos y hallazgos de auditoría por equipo (pestaña "Riesgos / Auditoría" de cada área). Misma regla de permisos que las
+// Riesgos por equipo (pestaña "Riesgos" de cada área). Misma regla de permisos que las
 // acciones: todos los de Fukutsu leen, edita quien puede editar el área dueña del riesgo.
 // Un riesgo se mitiga con acciones pendientes ya creadas, de cualquier equipo.
 const router = Router();
@@ -67,7 +67,6 @@ router.get("/", async (req, res, next) => {
 });
 
 const baseSchema = z.object({
-  tipo: z.enum(TIPOS_RIESGO).optional(), // al crear sin tipo, la base usa RIESGO
   titulo: z.string().trim().min(1).max(200),
   descripcion: z.string().max(2000).nullable().optional(),
   areaRelacionadaId: z.number().int().nullable().optional(),
@@ -117,7 +116,7 @@ router.post("/", async (req, res, next) => {
       accion: "CREAR",
       entidad: "Risk",
       entidadId: nuevo.id,
-      valorNuevo: { tipo: nuevo.tipo, titulo: nuevo.titulo, area: nuevo.area, estado: nuevo.estado, probabilidad: nuevo.probabilidad, impacto: nuevo.impacto, accionIds },
+      valorNuevo: { titulo: nuevo.titulo, area: nuevo.area, estado: nuevo.estado, probabilidad: nuevo.probabilidad, impacto: nuevo.impacto, accionIds },
     });
     res.status(201).json(serializar(nuevo));
   } catch (err) {
@@ -160,7 +159,6 @@ router.put("/:id", async (req, res, next) => {
       entidad: "Risk",
       entidadId: id,
       valorAnterior: {
-        tipo: existente.tipo,
         titulo: existente.titulo,
         estado: existente.estado,
         probabilidad: existente.probabilidad,
@@ -169,7 +167,6 @@ router.put("/:id", async (req, res, next) => {
         accionIds: existente.acciones.map((a) => a.actionId),
       },
       valorNuevo: {
-        tipo: actualizado.tipo,
         titulo: actualizado.titulo,
         estado: actualizado.estado,
         probabilidad: actualizado.probabilidad,
@@ -199,7 +196,7 @@ router.delete("/:id", async (req, res, next) => {
       accion: "ELIMINAR",
       entidad: "Risk",
       entidadId: id,
-      valorAnterior: { tipo: existente.tipo, titulo: existente.titulo, area: existente.area, estado: existente.estado, acciones: existente.acciones.length },
+      valorAnterior: { titulo: existente.titulo, area: existente.area, estado: existente.estado, acciones: existente.acciones.length },
     });
     res.status(204).end();
   } catch (err) {

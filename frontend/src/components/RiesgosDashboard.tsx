@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { AREAS, AREAS_LABEL, ESTADOS_RIESGO, ESTADOS_RIESGO_LABEL, IMPACTO_LABEL, PROBABILIDAD_LABEL } from "../types/fukutsu";
 import type { Area, EstadoRiesgo, Riesgo } from "../types/fukutsu";
-import { BadgeEstadoRiesgo, BadgeNivelRiesgo, BadgeTipoRiesgo, ListaAccionesMitigacion } from "./RiesgosPanel";
+import { BadgeEstadoRiesgo, BadgeNivelRiesgo, ListaAccionesMitigacion } from "./RiesgosPanel";
 
 const ORDEN_NIVEL = { ALTO: 0, MEDIO: 1, BAJO: 2 } as const;
 
@@ -35,7 +35,7 @@ export function RiesgosDashboard({ riesgos }: { riesgos: Riesgo[] }) {
     .sort((a, b) => ORDEN_NIVEL[a.nivel] - ORDEN_NIVEL[b.nivel] || a.titulo.localeCompare(b.titulo));
 
   if (riesgos.length === 0) {
-    return <p className="text-muted">Aún no hay riesgos ni hallazgos de auditoría registrados. Se crean desde la pestaña "Riesgos / Auditoría" de cada área.</p>;
+    return <p className="text-muted">Aún no hay riesgos registrados. Se crean desde la pestaña "Riesgos" de cada área.</p>;
   }
 
   return (
@@ -89,7 +89,7 @@ export function RiesgosDashboard({ riesgos }: { riesgos: Riesgo[] }) {
       )}
 
       <div className="flex-between" style={{ gap: 8, flexWrap: "wrap", marginBottom: 10 }}>
-        <p style={{ margin: 0, fontWeight: 600 }}>Detalle de riesgos y auditoría ({visibles.length})</p>
+        <p style={{ margin: 0, fontWeight: 600 }}>Detalle de riesgos ({visibles.length})</p>
         <div style={{ display: "flex", gap: 8 }}>
           <select value={filtroEstado} onChange={(e) => setFiltroEstado(e.target.value as "VIGENTES" | EstadoRiesgo)}>
             <option value="VIGENTES">Vigentes ({vigentes.length})</option>
@@ -111,7 +111,7 @@ export function RiesgosDashboard({ riesgos }: { riesgos: Riesgo[] }) {
       </div>
 
       {visibles.length === 0 ? (
-        <p className="text-muted">No hay registros con ese filtro.</p>
+        <p className="text-muted">No hay riesgos con ese filtro.</p>
       ) : (
         <div className="fk-riesgos-lista">
           {visibles.map((r) => (
@@ -123,7 +123,6 @@ export function RiesgosDashboard({ riesgos }: { riesgos: Riesgo[] }) {
                   {r.areaRelacionada && ` · Relacionada: ${r.areaRelacionada.nombre}`} · {r.acciones.length} acción(es)
                 </span>
                 <span style={{ display: "flex", gap: 6 }}>
-                  <BadgeTipoRiesgo tipo={r.tipo} />
                   <BadgeNivelRiesgo nivel={r.nivel} />
                   <BadgeEstadoRiesgo estado={r.estado} />
                 </span>

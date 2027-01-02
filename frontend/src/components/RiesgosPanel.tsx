@@ -12,8 +12,6 @@ import {
   NIVEL_RIESGO_LABEL,
   PROBABILIDADES_RIESGO,
   PROBABILIDAD_LABEL,
-  TIPOS_RIESGO,
-  TIPO_RIESGO_LABEL,
 } from "../types/fukutsu";
 import type {
   Action,
@@ -23,13 +21,11 @@ import type {
   ImpactoRiesgo,
   ProbabilidadRiesgo,
   Riesgo,
-  TipoRiesgo,
   UsuarioResponsable,
 } from "../types/fukutsu";
 import { formatoFecha } from "../utils/formato";
 
 interface FormularioRiesgo {
-  tipo: TipoRiesgo;
   titulo: string;
   descripcion: string;
   areaRelacionadaId: string;
@@ -41,7 +37,6 @@ interface FormularioRiesgo {
 }
 
 const FORM_VACIO: FormularioRiesgo = {
-  tipo: "RIESGO",
   titulo: "",
   descripcion: "",
   areaRelacionadaId: "",
@@ -51,10 +46,6 @@ const FORM_VACIO: FormularioRiesgo = {
   responsable: "",
   accionIds: [],
 };
-
-export function BadgeTipoRiesgo({ tipo }: { tipo: TipoRiesgo }) {
-  return <span className={`fk-badge-estado fk-badge-tipo-${tipo === "AUDITORIA" ? "auditoria" : "riesgo"}`}>{TIPO_RIESGO_LABEL[tipo] ?? "Riesgo"}</span>;
-}
 
 export function BadgeNivelRiesgo({ nivel }: { nivel: Riesgo["nivel"] }) {
   return <span className={`fk-badge-nivel fk-badge-nivel-${nivel.toLowerCase()}`}>Nivel {NIVEL_RIESGO_LABEL[nivel]}</span>;
@@ -159,7 +150,6 @@ export function RiesgosPanel({ area, puedeEditar }: { area: Area; puedeEditar: b
   function editar(r: Riesgo) {
     setEditandoId(r.id);
     setForm({
-      tipo: r.tipo ?? "RIESGO",
       titulo: r.titulo,
       descripcion: r.descripcion ?? "",
       areaRelacionadaId: r.areaRelacionadaId ? String(r.areaRelacionadaId) : "",
@@ -187,7 +177,6 @@ export function RiesgosPanel({ area, puedeEditar }: { area: Area; puedeEditar: b
     e.preventDefault();
     setGuardando(true);
     const cuerpo = {
-      tipo: form.tipo,
       titulo: form.titulo,
       descripcion: form.descripcion.trim() || null,
       areaRelacionadaId: form.areaRelacionadaId ? Number(form.areaRelacionadaId) : null,
@@ -210,7 +199,7 @@ export function RiesgosPanel({ area, puedeEditar }: { area: Area; puedeEditar: b
   }
 
   async function eliminar(r: Riesgo) {
-    if (!window.confirm(`¿Eliminar "${r.titulo}"? Las acciones vinculadas no se borran.`)) return;
+    if (!window.confirm(`¿Eliminar el riesgo "${r.titulo}"? Las acciones vinculadas no se borran.`)) return;
     try {
       await api.delete(`/riesgos/${r.id}`);
       cancelar();
@@ -247,13 +236,13 @@ export function RiesgosPanel({ area, puedeEditar }: { area: Area; puedeEditar: b
           </div>
           {puedeEditar && (
             <button type="button" className="btn btn-primary" onClick={nuevo}>
-              + Nuevo riesgo / auditoría
+              + Nuevo riesgo
             </button>
           )}
         </div>
 
         {visibles.length === 0 ? (
-          <p className="text-muted">{riesgos.length === 0 ? "Aún no hay riesgos ni hallazgos de auditoría registrados en esta área." : "No hay registros con ese estado."}</p>
+          <p className="text-muted">{riesgos.length === 0 ? "Aún no hay riesgos registrados en esta área." : "No hay riesgos con ese estado."}</p>
         ) : (
           <div className="fk-riesgos-lista">
             {visibles.map((r) => (
@@ -269,7 +258,6 @@ export function RiesgosPanel({ area, puedeEditar }: { area: Area; puedeEditar: b
                     </p>
                   </div>
                   <div style={{ display: "flex", gap: 6, alignItems: "center", flexShrink: 0 }}>
-                    <BadgeTipoRiesgo tipo={r.tipo} />
                     <BadgeNivelRiesgo nivel={r.nivel} />
                     <BadgeEstadoRiesgo estado={r.estado} />
                     {puedeEditar && (
@@ -292,7 +280,7 @@ export function RiesgosPanel({ area, puedeEditar }: { area: Area; puedeEditar: b
         <div className="modal-overlay" onMouseDown={(e) => e.target === e.currentTarget && cancelar()}>
           <div className="fk-modal fk-modal-ancho" role="dialog" aria-modal="true">
             <div className="fk-modal-header">
-              <h3>{editandoId ? "Editar riesgo / auditoría" : "Nuevo riesgo / auditoría"}</h3>
+              <h3>{editandoId ? "Editar riesgo" : "Nuevo riesgo"}</h3>
               <button type="button" className="fk-modal-cerrar" title="Cerrar" onClick={cancelar}>
                 ×
               </button>
@@ -300,17 +288,7 @@ export function RiesgosPanel({ area, puedeEditar }: { area: Area; puedeEditar: b
             <form onSubmit={guardar} className="fk-modal-body">
               <div className="form-grid">
                 <div className="field" style={{ gridColumn: "1 / -1" }}>
-                  <label>Tipo</label>
-                  <select value={form.tipo} onChange={(e) => setForm({ ...form, tipo: e.target.value as TipoRiesgo })}>
-                    {TIPOS_RIESGO.map((t) => (
-                      <option key={t} value={t}>
-                        {TIPO_RIESGO_LABEL[t]}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div className="field" style={{ gridColumn: "1 / -1" }}>
-                  <label>{form.tipo === "AUDITORIA" ? "Hallazgo de auditoría" : "Riesgo"}</label>
+                  <label>Riesgo</label>
                   <input required maxLength={200} value={form.titulo} onChange={(e) => setForm({ ...form, titulo: e.target.value })} />
                 </div>
                 <div className="field" style={{ gridColumn: "1 / -1" }}>
@@ -372,7 +350,7 @@ export function RiesgosPanel({ area, puedeEditar }: { area: Area; puedeEditar: b
                   </select>
                 </div>
                 <div className="field" style={{ gridColumn: "1 / -1" }}>
-                  <label>Acciones de mitigación ({form.accionIds.length} seleccionada(s))</label>
+                  <label>Acciones que mitigan este riesgo ({form.accionIds.length} seleccionada(s))</label>
                   <div className="fk-riesgo-buscador">
                     <input placeholder="Buscar por título o responsable" value={busquedaAccion} onChange={(e) => setBusquedaAccion(e.target.value)} />
                     <label className="fk-riesgo-check-area">
