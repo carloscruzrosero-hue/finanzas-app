@@ -2863,6 +2863,16 @@ tr:last-child td {
   color: var(--fk-exito);
 }
 
+.fk-badge-tipo-riesgo {
+  background: var(--fk-atencion-fondo);
+  color: var(--fk-atencion);
+}
+
+.fk-badge-tipo-auditoria {
+  background: var(--fk-en-curso-fondo);
+  color: var(--fk-en-curso);
+}
+
 .fk-badge-riesgo-abierto {
   background: var(--fk-critico-fondo);
   color: var(--fk-critico);

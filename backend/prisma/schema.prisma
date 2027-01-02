@@ -460,11 +460,12 @@ model AreaCatalogo {
   @@map("catalogo_areas")
 }
 
-// Riesgos de un equipo (pestaña "Riesgos" de cada área). nivel no se guarda: se deriva de
+// Riesgos y hallazgos de auditoría de un equipo (pestaña "Riesgos / Auditoría" de cada área). nivel no se guarda: se deriva de
 // probabilidad × impacto al leer (ver riesgos.routes.ts). Se mitigan con acciones
 // pendientes ya existentes (RiskAction), de cualquier equipo.
 model Risk {
   id                  Int           @id @default(autoincrement())
+  tipo                String        @default("RIESGO") // RIESGO | AUDITORIA
   titulo              String
   descripcion         String?
   area                String // equipo dueño — ver AREAS en utils/constants.ts

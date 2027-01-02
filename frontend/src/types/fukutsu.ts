@@ -210,6 +210,9 @@ export interface AreaCatalogo {
   activo: boolean;
 }
 
+export const TIPOS_RIESGO = ["RIESGO", "AUDITORIA"] as const;
+export type TipoRiesgo = (typeof TIPOS_RIESGO)[number];
+export const TIPO_RIESGO_LABEL: Record<TipoRiesgo, string> = { RIESGO: "Riesgo", AUDITORIA: "Auditoría" };
 export const ESTADOS_RIESGO = ["ABIERTO", "EN_MITIGACION", "CERRADO"] as const;
 export type EstadoRiesgo = (typeof ESTADOS_RIESGO)[number];
 export const ESTADOS_RIESGO_LABEL: Record<EstadoRiesgo, string> = {
@@ -239,6 +242,7 @@ export interface AccionMitigacion {
 
 export interface Riesgo {
   id: number;
+  tipo: TipoRiesgo;
   titulo: string;
   descripcion: string | null;
   area: Area;

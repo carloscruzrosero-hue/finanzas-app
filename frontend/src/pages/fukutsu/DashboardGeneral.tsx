@@ -204,7 +204,7 @@ export default function DashboardGeneral() {
         <div className={`fk-stat-tile fk-stat-tile-${riesgosAltosVigentes.length > 0 ? "rojo" : riesgosVigentes.length > 0 ? "amarillo" : "verde"}`}>
           <p className="fk-stat-tile-valor">{riesgosVigentes.length}</p>
           <p className="fk-stat-tile-label">
-            Riesgos abiertos · {riesgos.length - riesgosVigentes.length} cerrados
+            Riesgos / Auditoría abiertos · {riesgos.length - riesgosVigentes.length} cerrados
           </p>
         </div>
       </div>
@@ -236,7 +236,7 @@ export default function DashboardGeneral() {
           </button>
           <button type="button" className="fk-alerta-grupo fk-alerta-grupo-rojo" onClick={() => setAlertaAbierta("riesgosAltos")}>
             <p className="fk-alerta-grupo-titulo">
-              <span className="fk-alerta-icono" aria-hidden="true">!</span> Riesgos de nivel alto ({riesgosAltosVigentes.length})
+              <span className="fk-alerta-icono" aria-hidden="true">!</span> Riesgos / Auditoría de nivel alto ({riesgosAltosVigentes.length})
             </p>
           </button>
         </div>
@@ -254,7 +254,7 @@ export default function DashboardGeneral() {
                 {alertaAbierta === "riesgo" && `En riesgo (${alertasMes.amarillo.length})`}
                 {alertaAbierta === "pendientes" && `Pendientes de reportar (${alertasMes.gris.length})`}
                 {alertaAbierta === "vencidas" && `Acciones vencidas (${accionesVencidasLista.length})`}
-                {alertaAbierta === "riesgosAltos" && `Riesgos de nivel alto (${riesgosAltosVigentes.length})`}
+                {alertaAbierta === "riesgosAltos" && `Riesgos / Auditoría de nivel alto (${riesgosAltosVigentes.length})`}
               </h3>
               <button type="button" className="fk-modal-cerrar" title="Cerrar" onClick={() => setAlertaAbierta(null)}>
                 ×
@@ -320,7 +320,7 @@ export default function DashboardGeneral() {
                 ))}
               {alertaAbierta === "riesgosAltos" &&
                 (riesgosAltosVigentes.length === 0 ? (
-                  <p className="text-muted fk-alerta-vacia">No hay riesgos de nivel alto vigentes.</p>
+                  <p className="text-muted fk-alerta-vacia">No hay riesgos ni hallazgos de auditoría de nivel alto vigentes.</p>
                 ) : (
                   riesgosAltosVigentes.map((r) => (
                     <div className="fk-alerta-item" key={r.id}>
@@ -601,7 +601,7 @@ export default function DashboardGeneral() {
 
       <div className="fk-card">
         <h3 className="titulo-icono" style={{ marginTop: 0 }}>
-          Riesgos
+          Riesgos / Auditoría
         </h3>
         <RiesgosDashboard riesgos={riesgos} />
       </div>

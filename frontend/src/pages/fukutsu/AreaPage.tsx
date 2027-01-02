@@ -296,7 +296,7 @@ export default function AreaPage() {
           Acciones pendientes
         </button>
         <button className={`fk-tab ${tab === "riesgos" ? "active" : ""}`} onClick={() => setTab("riesgos")}>
-          Riesgos
+          Riesgos / Auditoría
         </button>
       </div>
 
